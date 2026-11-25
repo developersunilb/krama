@@ -14,4 +14,3 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
-""" filePath="E:\Krama\core\build.gradle.kts"
