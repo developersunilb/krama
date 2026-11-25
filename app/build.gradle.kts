@@ -39,4 +39,3 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 }
-""" filePath="E:\Krama\app\build.gradle.kts"
