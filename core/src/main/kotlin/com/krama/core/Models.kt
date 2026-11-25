@@ -51,5 +51,4 @@ data class Sequence(
         }
         else -> 0
     }
-}
-""" filePath="E:\Krama\app\src\main\java\com\krama\app\data\model\Models.kt"
+    }
