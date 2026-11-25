@@ -3,7 +3,7 @@ plugins {
 }
 
 kotlin {
-    jvmTarget = "17"
+    jvmToolchain(17)
 }
 
 dependencies {
