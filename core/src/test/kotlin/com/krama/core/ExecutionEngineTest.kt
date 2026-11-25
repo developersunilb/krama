@@ -3,9 +3,9 @@ package com.krama.core
 import com.krama.core.Sequence
 import com.krama.core.SequenceStep
 import com.krama.core.StepType
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
 
 class ExecutionEngineTest {
     @Test
@@ -33,5 +33,4 @@ class ExecutionEngineTest {
         assertFalse(engine.state.value.running)
         assertFalse(engine.state.value.completed)
     }
-}
-""" filePath="E:\Krama\app\src\test\java\com\krama\app\engine\ExecutionEngineTest.kt"
+    }
