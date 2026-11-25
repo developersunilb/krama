@@ -26,11 +26,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Set up Gradle
+        uses: gradle/gradle-build-action@v3
 
       - name: Run core tests and build debug APK
-        run: ./gradlew :core:test :app:assembleDebug --no-daemon
+        run: gradle :core:test :app:assembleDebug --no-daemon
 
       - name: Verify APK exists
         run: |
