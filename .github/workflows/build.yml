@@ -30,7 +30,7 @@ jobs:
         uses: gradle/gradle-build-action@v3
 
       - name: Run core tests and build debug APK
-        run: gradle :core:test :app:assembleDebug --no-daemon
+        run: bash ./gradlew :core:test :app:assembleDebug --no-daemon
 
       - name: Verify APK exists
         run: |
