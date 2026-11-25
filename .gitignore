@@ -1,0 +1,6 @@
+# Build artifacts
+build/
+*.apk
+*.log
+*.err
+.gradle/
