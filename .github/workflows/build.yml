@@ -2,7 +2,7 @@ name: KRAMA Build
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, krama-v2 ]
   pull_request:
   workflow_dispatch:
 
@@ -27,10 +27,10 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/gradle-build-action@v3
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Run core tests and build debug APK
-        run: bash ./gradlew :core:test :app:assembleDebug --no-daemon
+      - name: Core tests, app unit tests and debug APK
+        run: ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK exists
         run: |
@@ -40,8 +40,6 @@ jobs:
 
       - name: Compute SHA-256
         run: sha256sum "$APK" > apk.sha256
-        env:
-          APK: ${{ env.APK }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808

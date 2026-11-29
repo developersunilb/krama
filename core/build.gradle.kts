@@ -6,12 +6,13 @@ kotlin {
     jvmToolchain(17)
 }
 
+// The core module is pure Kotlin with no runtime dependencies so the execution
+// engine can be unit-tested on any JVM without Android.
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("junit:junit:4.13.2")
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnit()
+    testLogging { events("passed", "failed", "skipped") }
 }
