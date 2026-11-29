@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Krama" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/krama_ivory</item>
+    </style>
+    <color name="krama_ivory">#FAF6EE</color>
+    <color name="krama_sage">#6F8F6A</color>
+</resources>

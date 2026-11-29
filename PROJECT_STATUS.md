@@ -1,82 +1,69 @@
-# PROJECT_STATUS.md
+# KRAMA — Project status
 
-## Build Attempt
-- Date: 2026-11-25
-- Command: gradlew clean assembleDebug --no-daemon --offline
-- Result: FAILED - build terminated during :app:mergeExtDexDebug
+Version: 0.2.0-mvp (versionCode 2) · branch `krama-v2`
 
-## Environment
-- RAM: ~7.78 GB total, ~0.86 GB free at build time
-- Disk E: 134.1 GB free
-- JDK: 21.0.12 (Temurin)
-- Gradle: 8.14.3
-- AGP: 8.7.2
-- Kotlin: 2.0.21
-- Compose: 1.7.5
-- Build tools: 35.0.0
-- Target SDK: 36
+This is a ground-up rewrite. The previous `main` was a ~190-line scaffold: a placeholder screen, a stub engine with no timing, and a broken Gradle wrapper (the `gradlew` file was 27 bytes and the wrapper jar was missing).
 
-## Diagnosed Cause
-mergeExtDexDebug process terminated without BUILD FAILED/SUCCESSFUL output; no APK produced. Likely memory pressure during dex merge on 8GB RAM system with limited free memory. No emulator or Android Studio installed.
+## What is implemented
 
-## Changes Made
-- kotlin.daemon.enabled=false
-- org.gradle.jvmargs=-Xmx2g
-- android.useAndroidX=true
+| Area | Status |
+|---|---|
+| Execution engine (countdown, wait, count-up, bell strikes, audio, vibration, stop-audio, end, nested repeats) | Done; unit tested |
+| Pause / resume / skip / stop, with no drift and catch-up after the process is killed | Done; unit tested |
+| ExecutionCoordinator: one app-wide authority, persisted in Room, restored on start | Done |
+| Foreground service, notification with Pause/Resume and Stop, wake lock only while running | Done |
+| Sequences screen: cards, search, running banner, duplicate, delete with confirmation, empty state | Done |
+| Drag-and-drop builder: hold to drag from the library or reorder; drop into or out of repeat groups (up to 3 levels); auto-scroll; undo; per-step editor sheet; Move up/down fallback | Done |
+| Player: big timer ring, rounds, up next, overall progress, Pause/Resume, Stop (optional confirm), Next/Done, completion screen | Done |
+| Synthesised offline bells (5); Media3 playback of files picked with Android's file picker; persistable URI permissions released when no longer used | Done |
+| Settings: theme, default bell and volume, haptics, keep screen on, confirm stop, JSON export/import (validated, never overwrites), about, privacy | Done |
 
-## APK
-- None produced.
+## Verification so far
 
-## Remaining Issues
-- mergeExtDexDebug cannot complete under current memory conditions.
-- Dependency footprint (Compose, Material3, Activity, Core KTX) may be too heavy for 8GB RAM; dependency set already minimal; additional RAM required.
+- **Core unit tests: 33 tests, all passing** (run locally with Kotlin 2.0.21 and JUnit 4.13.2). They include:
+  - 10 s countdown shows 10 → 9 → … → 1, then moves on
+  - pause holds its value past the original end time
+  - resume continues from the paused value
+  - stop is final
+  - nested repeat order
+  - catch-up drops stale bells
+  - state survives a JSON round trip
+  - import validation and clamping
+  - builder move/nest rules
+- **App module: not compiled in the development environment.** That workspace could not reach Google's Maven repository. Instead, every app file was reviewed independently against the exact library versions. The review found no compile errors and four runtime issues, all fixed:
+  1. A sequence finishing on its own didn't clean up.
+  2. Audio interruptions could stall a step.
+  3. Restoring in the background had no foreground service.
+  4. Each visit to the builder leaked a view model.
+- **The first real build will happen on your machine or in GitHub Actions.** Report any compile error and it will be fixed quickly.
 
-## Dependency Audit
-- Direct deps: core-ktx, activity-compose, compose-ui, material3, ui-tooling-preview, lifecycle-runtime-ktx, lifecycle-viewmodel-compose
-- Already minimal; no unused heavy libs present.
-- mergeExtDexDebug still terminates on 8GB RAM with ~0.86GB free.
-- Recommendation: additional RAM is the practical solution; software reduction insufficient.
+## Device test checklist (Samsung Galaxy S25 Ultra)
 
+Install: copy `app-debug.apk` to the phone, open it, and allow "Install unknown apps" for your file manager when asked. If an older KRAMA build is installed with a different signing key, Android will refuse the update; uninstall the old build first. The old build contained no saved data worth keeping.
 
-## Environment Constraint
-The current 8 GB RAM development machine is insufficient for reliable Compose DEX merging (mergeExtDexDebug). Additional RAM is the practical development-environment improvement. KRAMA architecture and dependencies are not being compromised for this limitation.
+| # | Test | Expected |
+|---|---|---|
+| A | Launch "Quick test" (seeded) | Player shows 0:10, counts 0:09 … 0:01, bell rings, completion screen appears |
+| B | Launch, wait ~3 s, Pause, wait 10 s, Resume | Time stays at ~0:07 while paused, continues from ~0:07 after resume |
+| C | Launch, tap Stop (confirm) | Returns to the Sequences screen inside KRAMA, notification disappears |
+| D | Right after C, launch again | Starts normally; no "already running" message |
+| E | Open player | Exactly one navigation control (“⌄ Sequences”); Stop returns automatically |
+| F | Create and save a sequence, swipe KRAMA away from recents, reopen | Sequence is still there and launches correctly |
+| G | Launch "Morning sit", press Back | Sequences screen shows a "Running" banner; tapping Play on another sequence offers Open player or Stop it and start this |
+| H | Launch, lock the screen for 1–2 min, unlock | Bells rang on time; player shows the right position |
+| I | Builder: hold a library control and drag it into a Repeat group; drag a step out | Insertion line follows the finger; the drop lands where the line was |
+| J | Add Play audio, pick an MP3, run it; then during playback receive a call | Audio plays; the sequence pauses during the call and resumes after |
+| K | Notification Pause/Resume and Stop buttons | Work, and the player reflects them |
+| L | Settings → Export, then Import the same file | Sequences are added as copies; existing ones are unchanged |
 
+## Known limitations
 
-## Implementation Progress
-- Core domain models expanded (StepType, configs, Sequence, SequenceStep).
-- ExecutionEngine with ExecutionEvent and state transitions implemented.
-- JVM unit tests added for empty sequence, duplicate start, stop.
-- Android build still blocked by 8GB RAM; no APK produced.
+- **Force-stop or reboot ends a running sequence.** That is by design; Android gives no reliable way to continue.
+- **Audio interruptions pause the whole sequence.** A transient interruption, such as a call, resumes it automatically. Unplugging headphones or another media app taking over does not.
+- **Countdown-only sequences also use the `mediaPlayback` service type.** Google Play review may question this before publishing. A `specialUse` declaration is the alternative.
+- **The status bar icon colour follows the system theme**, not KRAMA's own theme setting.
+- **Infinite repeat is not supported**, which avoids accidental endless runs. Repeat counts go up to 99, and groups nest 3 levels deep.
 
+## Deferred
 
-## Test Status
-- JVM unit tests written but NOT executed; gradle test terminated during resource processing due to 8GB RAM limitation.
-- No test results claimed.
-
-
-## Cloud Build (Stage 1)
-- GitHub Actions workflow prepared locally at .github/workflows/build.yml.
-- Not uploaded; awaiting approval.
-- Private repo required; no billing enabled.
-
-
-## Workflow Review (Stage 2)
-- Added permissions: contents: read.
-- Pinned actions to full commit SHAs.
-- Added concurrency controls.
-- Combined core tests + APK build into one Gradle invocation.
-- Added APK existence check before SHA-256.
-- Retention 30 days.
-- YAML validated: OK.
-- Core module: pure Kotlin/JVM, :core:test valid (not executed locally due to 8GB RAM).
-- AGP 8.7.2 with compileSdk 36: warning about untested SDK; no version change applied.
-- Workflow ready for approval to upload to private repo.
-
-
-## AGP Compatibility Update
-- Upgraded AGP from 8.7.2 to 8.9.1 to support compileSdk 36.
-- Kotlin 2.0.21, Gradle 8.14.3, Compose 1.7.5 retained.
-- KSP 2.0.21-1.0.25 retained.
-- Build tools 35.0.0 retained.
-- No unrelated dependency changes.
-
+- More sound collections, templates, home-screen widget, statistics, Wear OS.
