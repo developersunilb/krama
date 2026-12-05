@@ -3,6 +3,7 @@ package com.krama.app.ui.settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -214,6 +215,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Krama.colors.card),
+        border = BorderStroke(1.dp, Krama.colors.line),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp)) { content() }
@@ -274,7 +276,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 "Export creates a file only where you choose to save it.",
             ).forEach { line ->
                 Row(Modifier.padding(vertical = 6.dp)) {
-                    Text("🌿", fontSize = 16.sp)
+                    Text("•", style = MaterialTheme.typography.bodyLarge, color = Krama.colors.sage)
                     Spacer(Modifier.width(10.dp))
                     Text(line, style = MaterialTheme.typography.bodyLarge)
                 }

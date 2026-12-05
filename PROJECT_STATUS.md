@@ -67,3 +67,22 @@ Install: copy `app-debug.apk` to the phone, open it, and allow "Install unknown 
 ## Deferred
 
 - More sound collections, templates, home-screen widget, statistics, Wear OS.
+
+## v2 web-design sync (branch `feature/krama-v2-web-design-sync`)
+
+A full visual redesign pass on the existing Compose UI, aligning the native app with the product
+identity described for the web version. No execution-engine, Room schema, audio or permission changes.
+
+- New design system in `ui/theme/Theme.kt`: cream/sage palette with dark variant, serif display type,
+  `Space`/`Radii` scales, `TimerTextStyle`, `WordmarkStyle`.
+- Custom vector icon set `ui/components/KramaIcons.kt` for every step type (`StepIcon`, `KramaMark`).
+- Reworked home (editorial header, cards, cairn empty state), builder (Start/End rail, step cards,
+  library tray), player (circular timer ring, up-next, large controls) and settings (bordered cards).
+- Pure formatting helpers in `ui/UiFormat.kt` with 7 JVM unit tests.
+- Verified: `:core:test` 33/33, `:app:testDebugUnitTest` 7/7, `:app:assembleDebug`, `:app:lintDebug`.
+- Debug APK: `app/build/outputs/apk/debug/app-debug.apk` (SHA-256 in `TEST_REPORT.md`).
+- Reference docs: `ANDROID_WEB_DESIGN_MAPPING.md`, `TEST_REPORT.md`, `web/README.md`.
+
+Note: the approved web artifact was not supplied, so the redesign follows the brief's explicit
+"creative redesign allowed" direction; `web/` documents its absence rather than fabricating source.
+

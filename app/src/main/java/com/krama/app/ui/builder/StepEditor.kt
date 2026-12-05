@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krama.app.ui.components.DurationEditor
-import com.krama.app.ui.components.GlyphTile
+import com.krama.app.ui.components.StepIcon
+import com.krama.app.ui.components.StepTile
 import com.krama.app.ui.components.Stepper
 import com.krama.app.ui.components.visualFor
 import com.krama.core.BellSound
@@ -60,7 +62,7 @@ fun StepEditor(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphTile(visual.glyph, visual.mist, size = 48.dp, fontSize = 24)
+            StepTile(step.type, visual.accent, visual.mist, size = 48.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(visual.name, style = MaterialTheme.typography.titleLarge)
@@ -212,7 +214,7 @@ fun BellPicker(selected: BellSound, volume: Float, onPreview: (BellSound, Float)
                     onPreview(b, volume)
                 },
                 label = { Text(b.displayName) },
-                leadingIcon = { Text("🔔", fontSize = 14.sp) },
+                leadingIcon = { StepIcon(StepType.BELL, MaterialTheme.colorScheme.tertiary, Modifier.size(15.dp)) },
             )
         }
     }

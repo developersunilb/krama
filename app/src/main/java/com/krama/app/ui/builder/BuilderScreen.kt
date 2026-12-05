@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -82,21 +84,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krama.app.AppContainer
 import com.krama.app.data.AppSettings
 import com.krama.app.ui.components.DragHandle
-import com.krama.app.ui.components.GlyphTile
+import com.krama.app.ui.components.EmojiTile
 import com.krama.app.ui.components.LibraryOrder
+import com.krama.app.ui.components.SectionLabel
+import com.krama.app.ui.components.StepTile
 import com.krama.app.ui.components.UndoGlyph
 import com.krama.app.ui.components.summaryOf
 import com.krama.app.ui.components.titleOf
 import com.krama.app.ui.components.visualFor
 import com.krama.app.ui.theme.Krama
+import com.krama.app.ui.theme.Radii
+import com.krama.app.ui.theme.Space
 import com.krama.core.BuilderRow
 import com.krama.core.Durations
 import com.krama.core.StepTree
@@ -106,6 +112,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val Indent = 22.dp
+private val RailWidth = 30.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,7 +126,7 @@ fun BuilderScreen(
 ) {
     val vm: BuilderViewModel = viewModel(key = "builder") { BuilderViewModel(container.repository) }
     // Synchronous so the first frame already shows the right (empty or loading) session.
-    remember(token) { vm.load(sequenceId, token, settings) }
+    remember(token) { vm.load(sequenceId, token, settings); token }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -214,7 +221,12 @@ fun BuilderScreen(
                     navigationIcon = {
                         IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                     },
-                    title = { Text(if (vm.isNew) "New sequence" else "Edit sequence") },
+                    title = {
+                        Text(
+                            if (vm.isNew) "New sequence" else "Edit sequence",
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    },
                     actions = {
                         IconButton(onClick = vm::undo, enabled = vm.canUndo) {
                             UndoGlyph(if (vm.canUndo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
@@ -250,13 +262,12 @@ fun BuilderScreen(
                         .fillMaxWidth()
                         .onGloballyPositioned { drag.workspaceBounds = it.boundsInRoot() }
                         .verticalScroll(scroll)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = Space.md),
                 ) {
                     HeaderCard(vm, onIcon = { showIconPicker = true })
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(Space.md))
 
-                    AnchorPill("Start", Krama.colors.sage, Krama.colors.sageMist)
-                    Spacer(Modifier.height(6.dp))
+                    StartAnchor()
 
                     if (rows.isEmpty()) {
                         EmptyWorkspace(highlight = drag.isDragging && drag.target != null)
@@ -297,12 +308,8 @@ fun BuilderScreen(
                     val target = drag.target
                     if (target != null && target.beforeKey == END_KEY && rows.isNotEmpty()) DropIndicator(0, target.valid)
 
-                    Spacer(Modifier.height(6.dp))
-                    AnchorPill(
-                        "End · ${Durations.human(Durations.estimate(vm.steps))}",
-                        Krama.colors.terracotta, Krama.colors.terracottaMist,
-                    )
-                    Spacer(Modifier.height(24.dp))
+                    EndAnchor(Durations.human(Durations.estimate(vm.steps)))
+                    Spacer(Modifier.height(Space.xl))
                 }
 
                 // ---- Control library -------------------------------------------------------
@@ -335,15 +342,15 @@ fun BuilderScreen(
                                 (drag.pointer.y - rootOrigin.y - 34.dp.toPx()).roundToInt(),
                             )
                         }
-                        .shadow(12.dp, RoundedCornerShape(18.dp))
+                        .shadow(14.dp, RoundedCornerShape(18.dp))
                         .clip(RoundedCornerShape(18.dp))
                         .background(Krama.colors.card)
                         .border(2.dp, v.accent, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlyphTile(v.glyph, v.mist, size = 36.dp, fontSize = 18)
-                    Spacer(Modifier.width(10.dp))
+                    StepTile(type, v.accent, v.mist, size = 38.dp)
+                    Spacer(Modifier.width(Space.xs))
                     Text(label, style = MaterialTheme.typography.titleSmall)
                 }
             }
@@ -397,7 +404,8 @@ fun BuilderScreen(
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
-            title = { Text("Save changes?") },
+            shape = Radii.large,
+            title = { Text("Save changes?", style = MaterialTheme.typography.headlineSmall) },
             text = { Text("You have unsaved changes to this sequence.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -406,7 +414,7 @@ fun BuilderScreen(
                         vm.save()
                         onClose()
                     }
-                }) { Text("Save") }
+                }) { Text("Save", fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -423,13 +431,14 @@ private fun HeaderCard(vm: BuilderViewModel, onIcon: () -> Unit) {
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Krama.colors.card),
-        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, Krama.colors.line),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.xs),
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.padding(Space.sm), verticalAlignment = Alignment.Top) {
             Box(Modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onIcon)) {
-                GlyphTile(vm.icon, Krama.colors.sageMist, size = 64.dp, fontSize = 32)
+                EmojiTile(vm.icon, Krama.colors.sageMist, size = 62.dp, fontSize = 30)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.sm))
             Column(Modifier.weight(1f)) {
                 val fieldColors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
@@ -459,31 +468,87 @@ private fun HeaderCard(vm: BuilderViewModel, onIcon: () -> Unit) {
     }
 }
 
+/** The vertical string that runs from START to END through every step. */
 @Composable
-private fun AnchorPill(text: String, fg: Color, bg: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(fg))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text, style = MaterialTheme.typography.labelLarge, color = fg,
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 12.dp, vertical = 5.dp),
-        )
+private fun TimelineGutter(node: Color?, atStart: Boolean = false, atEnd: Boolean = false) {
+    val line = MaterialTheme.colorScheme.outlineVariant
+    val plate = MaterialTheme.colorScheme.background
+    Canvas(Modifier.width(RailWidth).fillMaxHeight()) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val top = if (atStart) cy else 0f
+        val bottom = if (atEnd) cy else size.height
+        drawLine(line, Offset(cx, top), Offset(cx, bottom), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        if (node != null) {
+            drawCircle(plate, radius = 8.dp.toPx(), center = Offset(cx, cy))
+            drawCircle(node, radius = 5.dp.toPx(), center = Offset(cx, cy))
+        }
+    }
+}
+
+@Composable
+private fun RailPill(text: String, fg: Color, bg: Color) {
+    Text(
+        text, style = MaterialTheme.typography.labelMedium,
+        color = fg,
+        modifier = Modifier.clip(Radii.pill).background(bg).padding(horizontal = 12.dp, vertical = 5.dp),
+    )
+}
+
+@Composable
+private fun StartAnchor() {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        TimelineGutter(Krama.colors.sage, atStart = true)
+        Row(
+            Modifier.weight(1f).padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RailPill("START", Krama.colors.sage, Krama.colors.sageMist)
+            Spacer(Modifier.width(Space.xs))
+            Text("the rhythm begins", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun EndAnchor(duration: String) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        TimelineGutter(Krama.colors.terracotta, atEnd = true)
+        Row(
+            Modifier.weight(1f).padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RailPill("END", Krama.colors.terracotta, Krama.colors.terracottaMist)
+            Spacer(Modifier.width(Space.xs))
+            Text("$duration total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
 @Composable
 private fun EmptyWorkspace(highlight: Boolean) {
-    val border by animateColorAsState(if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, label = "empty")
-    Box(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).height(120.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .border(BorderStroke(1.5.dp, border), RoundedCornerShape(20.dp))
-            .background(Krama.colors.workspace),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("✨", fontSize = 24.sp)
-            Text("Tap a control below, or hold and drag it here", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val border by animateColorAsState(
+        if (highlight) MaterialTheme.colorScheme.primary else Krama.colors.line, label = "empty",
+    )
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        TimelineGutter(null)
+        Box(
+            Modifier.weight(1f).padding(vertical = Space.xs).height(120.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .border(BorderStroke(1.5.dp, border), RoundedCornerShape(20.dp))
+                .background(Krama.colors.workspace),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp)) {
+                Text("A quiet beginning", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Tap a control below, or hold and drag it here",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -491,9 +556,12 @@ private fun EmptyWorkspace(highlight: Boolean) {
 @Composable
 private fun DropIndicator(depth: Int, valid: Boolean) {
     val color = if (valid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    Row(Modifier.fillMaxWidth().padding(start = Indent * depth, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = RailWidth + Indent * depth, top = 3.dp, bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(50)).background(color))
+        Box(Modifier.weight(1f).height(3.dp).clip(Radii.pill).background(color))
     }
 }
 
@@ -504,7 +572,7 @@ private fun GroupRails(depth: Int) {
     Row(Modifier.fillMaxHeight()) {
         repeat(depth) {
             Box(Modifier.width(Indent), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(50)).background(Krama.colors.lavender.copy(alpha = 0.35f)))
+                Box(Modifier.width(3.dp).fillMaxHeight().clip(Radii.pill).background(Krama.colors.lavender.copy(alpha = 0.35f)))
             }
         }
     }
@@ -534,57 +602,66 @@ private fun StepRowCard(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .trackBounds(drag, row.key)
-            .padding(vertical = 4.dp)
             .alpha(if (dimmed) 0.35f else 1f),
     ) {
-        GroupRails(row.depth)
-        Card(
-            shape = if (isGroup) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isGroup) v.mist else Krama.colors.card),
-            border = if (highlight) BorderStroke(1.5.dp, v.accent.copy(alpha = 0.6f)) else null,
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isGroup) 0.dp else 1.dp),
-            modifier = Modifier
-                .weight(1f)
-                .dragSource(drag, s.id, DragPayload.Existing(s.id), onDragStart, onDrop)
-                .clickable(onClick = onClick),
-        ) {
-            Row(Modifier.padding(start = 6.dp, end = 2.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.padding(horizontal = 6.dp)) { DragHandle(MaterialTheme.colorScheme.outline) }
-                GlyphTile(v.glyph, if (isGroup) Krama.colors.card else v.mist, size = 42.dp, fontSize = 20)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(titleOf(s), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (isGroup) {
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "× ${s.repeatCount}",
-                                style = MaterialTheme.typography.labelLarge, color = Color.White,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(v.accent).padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
+        TimelineGutter(v.accent)
+        Row(Modifier.weight(1f).padding(vertical = Space.xxs)) {
+            GroupRails(row.depth)
+            Card(
+                shape = if (isGroup) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 10.dp, bottomEnd = 10.dp) else RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = if (isGroup) v.mist else Krama.colors.card),
+                border = BorderStroke(
+                    1.dp,
+                    when {
+                        highlight -> v.accent.copy(alpha = 0.65f)
+                        isGroup -> v.accent.copy(alpha = 0.30f)
+                        else -> Krama.colors.line
+                    },
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .dragSource(drag, s.id, DragPayload.Existing(s.id), onDragStart, onDrop)
+                    .clickable(onClick = onClick),
+            ) {
+                Row(Modifier.padding(start = 4.dp, end = 2.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.padding(horizontal = 6.dp)) { DragHandle(MaterialTheme.colorScheme.outline) }
+                    StepTile(s.type, v.accent, if (isGroup) Krama.colors.card else v.mist, size = 44.dp)
+                    Spacer(Modifier.width(Space.sm))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(titleOf(s), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (isGroup) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "× ${s.repeatCount}",
+                                    style = MaterialTheme.typography.labelMedium, color = Color.White,
+                                    modifier = Modifier.clip(Radii.pill).background(v.accent).padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
                         }
+                        Text(
+                            summaryOf(s), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(
-                        summaryOf(s), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Options", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onClick() })
-                        if (row.index > 0) DropdownMenuItem(
-                            text = { Text("Move up") },
-                            leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, null) },
-                            onClick = { menu = false; onMoveUp() },
-                        )
-                        if (row.index < row.siblingCount - 1) DropdownMenuItem(
-                            text = { Text("Move down") },
-                            leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, null) },
-                            onClick = { menu = false; onMoveDown() },
-                        )
-                        DropdownMenuItem(text = { Text("Duplicate") }, onClick = { menu = false; onDuplicate() })
-                        DropdownMenuItem(text = { Text("Delete", color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete() })
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Options", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = Radii.medium) {
+                            DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onClick() })
+                            if (row.index > 0) DropdownMenuItem(
+                                text = { Text("Move up") },
+                                leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, null) },
+                                onClick = { menu = false; onMoveUp() },
+                            )
+                            if (row.index < row.siblingCount - 1) DropdownMenuItem(
+                                text = { Text("Move down") },
+                                leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, null) },
+                                onClick = { menu = false; onMoveDown() },
+                            )
+                            DropdownMenuItem(text = { Text("Duplicate") }, onClick = { menu = false; onDuplicate() })
+                            DropdownMenuItem(text = { Text("Delete", color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete() })
+                        }
                     }
                 }
             }
@@ -603,36 +680,39 @@ private fun GroupEndRow(
     var menu by remember { mutableStateOf(false) }
     val v = visualFor(StepType.REPEAT)
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).trackBounds(drag, row.key).padding(vertical = 2.dp).alpha(if (dimmed) 0.35f else 1f),
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).trackBounds(drag, row.key).alpha(if (dimmed) 0.35f else 1f),
     ) {
-        GroupRails(row.depth - 1)
-        Box(Modifier.weight(1f)) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
-                    .background(v.mist)
-                    .clickable { if (drag.clickAllowed()) menu = true }
-                    .padding(start = Indent, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = v.accent, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (row.group.children.isEmpty()) "Add steps to repeat" else "Add to group",
-                    style = MaterialTheme.typography.labelLarge, color = v.accent,
-                )
-                Spacer(Modifier.weight(1f))
-                Text("end of ${titleOf(row.group).lowercase()}", style = MaterialTheme.typography.labelSmall, color = v.accent.copy(alpha = 0.7f))
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                LibraryOrder.filter { canNest || it != StepType.REPEAT }.forEach { type ->
-                    val tv = visualFor(type)
-                    DropdownMenuItem(
-                        text = { Text(tv.name) },
-                        leadingIcon = { Text(tv.glyph, fontSize = 18.sp) },
-                        onClick = { menu = false; onAdd(type) },
+        TimelineGutter(null)
+        Row(Modifier.weight(1f).padding(vertical = 2.dp)) {
+            GroupRails(row.depth - 1)
+            Box(Modifier.weight(1f)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
+                        .background(v.mist)
+                        .clickable { if (drag.clickAllowed()) menu = true }
+                        .padding(start = Indent, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = v.accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (row.group.children.isEmpty()) "Add steps to repeat" else "Add to group",
+                        style = MaterialTheme.typography.labelMedium, color = v.accent,
                     )
+                    Spacer(Modifier.weight(1f))
+                    Text("end of ${titleOf(row.group).lowercase()}", style = MaterialTheme.typography.labelSmall, color = v.accent.copy(alpha = 0.7f))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = Radii.medium) {
+                    LibraryOrder.filter { canNest || it != StepType.REPEAT }.forEach { type ->
+                        val tv = visualFor(type)
+                        DropdownMenuItem(
+                            text = { Text(tv.name) },
+                            leadingIcon = { StepTile(type, tv.accent, tv.mist, size = 26.dp) },
+                            onClick = { menu = false; onAdd(type) },
+                        )
+                    }
                 }
             }
         }
@@ -647,36 +727,44 @@ private fun Library(
     onDrop: (DragPayload, DropTarget?) -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shadowElevation = 10.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.navigationBarsPadding().padding(top = 12.dp, bottom = 10.dp)) {
-            Text(
-                "Controls · tap to add, hold to drag",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Space.lg),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SectionLabel("Controls")
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "tap to add · hold to drag",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(Space.xs))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 LibraryOrder.forEach { type ->
                     val v = visualFor(type)
                     Column(
                         Modifier
-                            .widthIn(min = 76.dp)
+                            .widthIn(min = 84.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(Krama.colors.card)
+                            .border(1.dp, Krama.colors.line, RoundedCornerShape(18.dp))
                             .dragSource(drag, "lib-${type.name}", DragPayload.New(type), onDragStart, onDrop)
                             .clickable { onTap(type) }
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 11.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        GlyphTile(v.glyph, v.mist, size = 44.dp, fontSize = 22)
-                        Spacer(Modifier.height(6.dp))
+                        StepTile(type, v.accent, v.mist, size = 46.dp)
+                        Spacer(Modifier.height(8.dp))
                         Text(v.name, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                 }
