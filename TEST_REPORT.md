@@ -58,7 +58,7 @@ logic is tested on the JVM without an emulator.
 | Debug APK | `app/build/outputs/apk/debug/app-debug.apk` |
 | APK size | 13,419,263 bytes (≈ 12.80 MB) |
 | APK SHA-256 | `c788a4c477765241f8c0303859156f6e644ab375ab820c56667866c9cc726671` |
-| Commit SHA | `__COMMIT_SHA__` |
+| Commit SHA | `0b425f1f12e8fab067f83c046f77af86caa246b4` |
 
 ## Not verified (environment limitations — reported honestly)
 
