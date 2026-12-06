@@ -5,7 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import com.krama.core.BellSound
+import android.content.Context
 import com.krama.core.Codec
+import com.krama.core.Schedule
 import com.krama.core.Sequence
 import com.krama.core.Step
 import com.krama.core.StepTree
@@ -22,6 +24,9 @@ class SequenceRepository(
     private val dao: SequenceDao,
     private val contentResolver: ContentResolver,
 ) {
+    /** Called after sequences are saved, deleted or imported so wake-up alarms can be rescheduled. */
+    var onSchedulesChanged: (() -> Unit)? = null
+
     val sequences: Flow<List<Sequence>> = dao.observeAll().map { list -> list.mapNotNull { it.toModelOrNull() } }
 
     suspend fun get(id: String): Sequence? = dao.get(id)?.toModelOrNull()
@@ -39,12 +44,14 @@ class SequenceRepository(
         )
         dao.upsert(toSave.toEntity())
         reconcileAudioPermissions()
+        onSchedulesChanged?.invoke()
         return toSave
     }
 
     suspend fun delete(id: String) {
         dao.delete(id)
         reconcileAudioPermissions()
+        onSchedulesChanged?.invoke()
     }
 
     suspend fun duplicate(id: String): Sequence? {
@@ -54,6 +61,7 @@ class SequenceRepository(
             name = "${src.name} (copy)".take(80),
             steps = src.steps.map { StepTree.cloneWithNewIds(it, Ids::new) },
             lastUsedAt = null,
+            schedule = src.schedule.copy(enabled = false), // a copy never doubles up an alarm
         )
         return save(copy)
     }
@@ -76,6 +84,7 @@ class SequenceRepository(
             names += s.name
             dao.upsert(s.copy(createdAt = System.currentTimeMillis(), updatedAt = System.currentTimeMillis()).toEntity())
         }
+        onSchedulesChanged?.invoke()
         return imported.size
     }
 
@@ -111,14 +120,48 @@ class SequenceRepository(
     }
 
     /**
+     * Fills in audio lengths for sequences saved before lengths were stored (or whose length
+     * could not be read at the time). Safe to run on every launch; only touches rows that change.
+     */
+    suspend fun backfillAudioLengths(context: Context) {
+        for (q in getAll()) {
+            var changed = false
+            suspend fun fix(steps: List<Step>): List<Step> = steps.map { s ->
+                var n = s
+                if (s.type == StepType.PLAY_AUDIO && s.audioUri.isNotBlank() && s.audioDurSec == 0) {
+                    val d = AudioLength.seconds(context, s.audioUri)
+                    if (d > 0) { n = n.copy(audioDurSec = d); changed = true }
+                }
+                if (s.type == StepType.PLAYLIST) {
+                    n = n.copy(tracks = s.tracks.map { t ->
+                        if (t.uri.isNotBlank() && t.durSec == 0) {
+                            val d = AudioLength.seconds(context, t.uri)
+                            if (d > 0) { changed = true; t.copy(durSec = d) } else t
+                        } else t
+                    })
+                }
+                if (s.type == StepType.REPEAT) n = n.copy(children = fix(s.children))
+                n
+            }
+            val fixed = fix(q.steps)
+            if (changed) dao.upsert(q.copy(steps = fixed).toEntity())
+        }
+    }
+
+    /**
      * Releases persisted read access for audio files no longer referenced by any sequence,
      * so removing a step or deleting a sequence revokes KRAMA's access to that file.
      */
     private suspend fun reconcileAudioPermissions() {
         try {
             val referenced = getAll().flatMap { StepTree.all(it.steps) }
-                .filter { it.type == StepType.PLAY_AUDIO && it.audioUri.isNotBlank() }
-                .map { it.audioUri }.toSet()
+                .flatMap { s ->
+                    when (s.type) {
+                        StepType.PLAY_AUDIO -> listOf(s.audioUri)
+                        StepType.PLAYLIST -> s.tracks.map { it.uri }
+                        else -> emptyList()
+                    }
+                }.filter { it.isNotBlank() }.toSet()
             for (perm in contentResolver.persistedUriPermissions) {
                 if (perm.uri.toString() !in referenced) {
                     contentResolver.releasePersistableUriPermission(perm.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -142,12 +185,14 @@ class SequenceRepository(
 private fun Sequence.toEntity() = SequenceEntity(
     id = id, name = name, icon = icon, description = description,
     stepsJson = Codec.stepsToJson(steps), createdAt = createdAt, updatedAt = updatedAt, lastUsedAt = lastUsedAt,
+    scheduleEnabled = schedule.enabled, scheduleHour = schedule.hour, scheduleMinute = schedule.minute, scheduleDays = schedule.daysMask,
 )
 
 private fun SequenceEntity.toModelOrNull(): Sequence? = try {
     Sequence(
         id = id, name = name, icon = icon, description = description,
         steps = Codec.stepsFromJson(stepsJson), createdAt = createdAt, updatedAt = updatedAt, lastUsedAt = lastUsedAt,
+        schedule = Schedule(scheduleEnabled, scheduleHour, scheduleMinute, scheduleDays).sanitized(),
     )
 } catch (e: Exception) {
     Log.e("KramaRepo", "Sequence $id could not be read", e)

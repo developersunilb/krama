@@ -1,6 +1,7 @@
 package com.krama.app.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -8,6 +9,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -22,6 +25,11 @@ data class SequenceEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val lastUsedAt: Long?,
+    /** Wake-up schedule (see core Schedule). Added in schema version 2. */
+    @ColumnInfo(defaultValue = "0") val scheduleEnabled: Boolean = false,
+    @ColumnInfo(defaultValue = "6") val scheduleHour: Int = 6,
+    @ColumnInfo(defaultValue = "30") val scheduleMinute: Int = 30,
+    @ColumnInfo(defaultValue = "31") val scheduleDays: Int = 31,
 )
 
 /**
@@ -76,7 +84,7 @@ interface ExecutionDao {
 
 @Database(
     entities = [SequenceEntity::class, ActiveExecutionEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class KramaDatabase : RoomDatabase() {
@@ -84,10 +92,21 @@ abstract class KramaDatabase : RoomDatabase() {
     abstract fun executions(): ExecutionDao
 
     companion object {
+        /** 1 -> 2: adds the optional wake-up schedule. Existing rows keep all their data. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sequences ADD COLUMN scheduleEnabled INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE sequences ADD COLUMN scheduleHour INTEGER NOT NULL DEFAULT 6")
+                db.execSQL("ALTER TABLE sequences ADD COLUMN scheduleMinute INTEGER NOT NULL DEFAULT 30")
+                db.execSQL("ALTER TABLE sequences ADD COLUMN scheduleDays INTEGER NOT NULL DEFAULT 31")
+            }
+        }
+
         fun create(context: Context): KramaDatabase =
             Room.databaseBuilder(context, KramaDatabase::class.java, "krama.db")
                 // No destructive fallback: an update must never silently delete user sequences.
                 // Future schema changes must ship explicit migrations.
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }

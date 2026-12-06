@@ -99,6 +99,9 @@ import com.krama.app.ui.components.visualFor
 import com.krama.app.ui.theme.Krama
 import com.krama.core.BuilderRow
 import com.krama.core.Durations
+import com.krama.core.Track
+import com.krama.app.data.AudioLength
+import com.krama.app.data.Ids
 import com.krama.core.StepTree
 import com.krama.core.StepType
 import kotlinx.coroutines.delay
@@ -147,7 +150,32 @@ fun BuilderScreen(
                     if (c.moveToFirst()) c.getString(0) else null
                 }
             }.getOrNull() ?: uri.lastPathSegment ?: "Audio file"
-            vm.updateStep(target) { it.copy(audioUri = uri.toString(), audioName = name) }
+            vm.updateStep(target) { it.copy(audioUri = uri.toString(), audioName = name, audioDurSec = 0) }
+            scope.launch {
+                val d = AudioLength.seconds(context, uri.toString())
+                vm.updateStep(target) { s -> if (s.audioUri == uri.toString()) s.copy(audioDurSec = d) else s }
+                if (d == 0) snackbar.showSnackbar("Could not read this file’s length, so the total time is approximate.")
+            }
+        }
+    }
+
+    // Playlist picker: several files at once, each with a persistable read permission.
+    var playlistTarget by remember { mutableStateOf<String?>(null) }
+    val pickPlaylist = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        val target = playlistTarget
+        if (target != null && uris.isNotEmpty()) {
+            scope.launch {
+                val added = uris.map { uri ->
+                    container.repository.takeAudioPermission(uri)
+                    val name = runCatching {
+                        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                            if (c.moveToFirst()) c.getString(0) else null
+                        }
+                    }.getOrNull() ?: uri.lastPathSegment ?: "Audio file"
+                    Track(Ids.new(), name.substringBeforeLast('.', name), uri.toString(), AudioLength.seconds(context, uri.toString()))
+                }
+                vm.updateStep(target) { s -> s.copy(tracks = (s.tracks + added).take(com.krama.core.Limits.MAX_TRACKS)) }
+            }
         }
     }
 
@@ -253,6 +281,8 @@ fun BuilderScreen(
                         .padding(horizontal = 16.dp),
                 ) {
                     HeaderCard(vm, onIcon = { showIconPicker = true })
+                    Spacer(Modifier.height(12.dp))
+                    AlarmCard(vm.schedule, onChange = vm::updateSchedule)
                     Spacer(Modifier.height(18.dp))
 
                     AnchorPill("Start", Krama.colors.sage, Krama.colors.sageMist)
@@ -299,7 +329,8 @@ fun BuilderScreen(
 
                     Spacer(Modifier.height(6.dp))
                     AnchorPill(
-                        "End · ${Durations.human(Durations.estimate(vm.steps))}",
+                        "End · ${Durations.human(Durations.estimate(vm.steps))}" +
+                            (if (StepTree.all(vm.steps).any { Durations.isOpenEnded(it) }) " +" else ""),
                         Krama.colors.terracotta, Krama.colors.terracottaMist,
                     )
                     Spacer(Modifier.height(24.dp))
@@ -365,6 +396,10 @@ fun BuilderScreen(
                 onPickAudio = {
                     audioTarget = editing.id
                     pickAudio.launch(arrayOf("audio/*"))
+                },
+                onPickPlaylist = {
+                    playlistTarget = editing.id
+                    pickPlaylist.launch(arrayOf("audio/*"))
                 },
                 onPreviewBell = { b, vol -> container.effects.previewBell(b, vol) },
                 onDuplicate = {

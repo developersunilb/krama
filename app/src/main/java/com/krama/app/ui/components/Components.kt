@@ -55,6 +55,7 @@ fun visualFor(type: StepType): StepVisual {
         StepType.COUNTDOWN -> StepVisual("⏳", "Countdown", "Count down a set time", c.sage, c.sageMist)
         StepType.BELL -> StepVisual("🔔", "Bell", "Ring a calming bell", c.terracotta, c.terracottaMist)
         StepType.PLAY_AUDIO -> StepVisual("🎵", "Play audio", "Play a file from your phone", c.lavender, c.lavenderMist)
+        StepType.PLAYLIST -> StepVisual("🎶", "Playlist", "Play several files in order", c.lavender, c.lavenderMist)
         StepType.WAIT -> StepVisual("🍃", "Wait", "A quiet pause between steps", c.sage, c.sageMist)
         StepType.REPEAT -> StepVisual("🔁", "Repeat", "Repeat a group of steps", c.lavender, c.lavenderMist)
         StepType.COUNT_UP -> StepVisual("⏱️", "Count up", "Track elapsed time", c.sage, c.sageMist)
@@ -66,7 +67,7 @@ fun visualFor(type: StepType): StepVisual {
 
 /** Library order shown in the builder palette. */
 val LibraryOrder = listOf(
-    StepType.COUNTDOWN, StepType.BELL, StepType.REPEAT, StepType.WAIT, StepType.PLAY_AUDIO,
+    StepType.COUNTDOWN, StepType.BELL, StepType.REPEAT, StepType.WAIT, StepType.PLAY_AUDIO, StepType.PLAYLIST,
     StepType.COUNT_UP, StepType.VIBRATION, StepType.STOP_AUDIO, StepType.STOP,
 )
 
@@ -84,9 +85,15 @@ fun summaryOf(s: Step): String = when (s.type) {
     }
     StepType.PLAY_AUDIO -> buildString {
         append(s.audioName.ifBlank { "Choose a file" })
+        if (s.audioDurSec > 0) append(" · ${Durations.clock(s.audioDurSec.toLong())}")
         if (s.audioRepeat > 1) append(" · ${s.audioRepeat}×")
         if (s.durationSec > 0) append(" · max ${Durations.human(s.durationSec.toLong())}")
         if (!s.waitForAudio) append(" · in background")
+    }
+    StepType.PLAYLIST -> if (s.tracks.isEmpty()) "Add audio files" else buildString {
+        append("${s.tracks.size} track${if (s.tracks.size == 1) "" else "s"} · ${Durations.human(Durations.playlist(s))}")
+        if (s.shuffle) append(" · shuffled")
+        if (s.loops > 1) append(" · ${s.loops}×")
     }
     StepType.REPEAT -> "${s.repeatCount} rounds · ${s.children.size} step${if (s.children.size == 1) "" else "s"}"
     StepType.VIBRATION -> "${s.vibrationMs} ms"

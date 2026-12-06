@@ -10,6 +10,7 @@ enum class StepType {
     COUNTDOWN,
     BELL,
     PLAY_AUDIO,
+    PLAYLIST,
     WAIT,
     REPEAT,
     COUNT_UP,
@@ -40,6 +41,9 @@ object Limits {
     const val MAX_REPEAT_COUNT = 99
     const val MAX_AUDIO_REPEAT = 99
     const val MAX_VIBRATION_MS = 5000
+    const val MAX_TRACKS = 100
+    const val MAX_GAP_SEC = 60
+    const val MAX_PLAYLIST_LOOPS = 99
 
     /** Maximum nesting of REPEAT groups (a group inside a group inside a group). */
     const val MAX_GROUP_DEPTH = 3
@@ -47,6 +51,14 @@ object Limits {
     /** Upper bound on the expanded execution plan, protecting against runaway nested repeats. */
     const val MAX_PLAN_ITEMS = 20_000
 }
+
+/** One audio file in a PLAYLIST step. [durSec] is 0 when the length could not be read. */
+data class Track(
+    val id: String,
+    val name: String,
+    val uri: String,
+    val durSec: Int = 0,
+)
 
 /**
  * One control in a sequence. A flat property bag keeps editing and serialisation simple;
@@ -86,6 +98,16 @@ data class Step(
     val vibrationMs: Int = 400,
     /** REPEAT: the steps inside the group. */
     val children: List<Step> = emptyList(),
+    /** PLAY_AUDIO: length of the chosen file in whole seconds (0 = unknown). */
+    val audioDurSec: Int = 0,
+    /** PLAYLIST: the files, played in order (or shuffled). */
+    val tracks: List<Track> = emptyList(),
+    /** PLAYLIST: shuffle once per loop, deterministically from the step id. */
+    val shuffle: Boolean = false,
+    /** PLAYLIST: how many times the whole list plays. */
+    val loops: Int = 1,
+    /** PLAYLIST: silent seconds between tracks. */
+    val gapSec: Int = 0,
 ) {
     /** Returns a copy with every numeric property clamped into its valid range. */
     fun sanitized(): Step = copy(
@@ -97,8 +119,35 @@ data class Step(
         repeatCount = repeatCount.coerceIn(1, Limits.MAX_REPEAT_COUNT),
         vibrationMs = vibrationMs.coerceIn(50, Limits.MAX_VIBRATION_MS),
         label = label.take(60),
+        audioDurSec = audioDurSec.coerceIn(0, Limits.MAX_DURATION_SEC),
+        loops = loops.coerceIn(1, Limits.MAX_PLAYLIST_LOOPS),
+        gapSec = gapSec.coerceIn(0, Limits.MAX_GAP_SEC),
+        tracks = tracks.take(Limits.MAX_TRACKS).map { it.copy(name = it.name.take(120), durSec = it.durSec.coerceIn(0, Limits.MAX_DURATION_SEC)) },
         children = if (type == StepType.REPEAT) children.map { it.sanitized() } else emptyList(),
     )
+}
+
+/**
+ * Optional wake-up schedule. [daysMask] bit 0 = Monday ... bit 6 = Sunday; 0 means "once" (the next
+ * time the clock reaches [hour]:[minute]).
+ */
+data class Schedule(
+    val enabled: Boolean = false,
+    val hour: Int = 6,
+    val minute: Int = 30,
+    val daysMask: Int = 0b0011111,
+) {
+    fun sanitized() = copy(hour = hour.coerceIn(0, 23), minute = minute.coerceIn(0, 59), daysMask = daysMask and 0x7F)
+    fun runsOn(dayIndexMon0: Int): Boolean = daysMask == 0 || (daysMask shr dayIndexMon0) and 1 == 1
+    fun timeText(): String = "%02d:%02d".format(hour, minute)
+    fun daysText(): String = when (daysMask) {
+        0 -> "Once"
+        0x7F -> "Every day"
+        0b0011111 -> "Mon–Fri"
+        0b1100000 -> "Weekends"
+        else -> listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").filterIndexed { i, _ -> (daysMask shr i) and 1 == 1 }.joinToString(" ")
+    }
+    fun summary(): String = "${timeText()} · ${daysText()}"
 }
 
 data class Sequence(
@@ -110,6 +159,7 @@ data class Sequence(
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
     val lastUsedAt: Long? = null,
+    val schedule: Schedule = Schedule(),
 ) {
     /**
      * Estimated running time in seconds. Open-ended steps (count-up without a target,
@@ -136,14 +186,30 @@ object Durations {
     fun estimate(s: Step): Long = when (s.type) {
         StepType.COUNTDOWN, StepType.WAIT, StepType.COUNT_UP -> s.durationSec.toLong()
         StepType.BELL -> (s.repetitions - 1).coerceAtLeast(0).toLong() * s.intervalSec
-        StepType.PLAY_AUDIO -> if (s.waitForAudio) s.durationSec.toLong() else 0L
+        StepType.PLAY_AUDIO -> if (s.waitForAudio) audioLen(s) else 0L
+        StepType.PLAYLIST -> playlist(s)
         StepType.REPEAT -> estimate(s.children) * s.repeatCount
         else -> 0L
     }
 
+    /** Play length of a PLAY_AUDIO step: known file length x repeats, capped by the optional limit. */
+    fun audioLen(s: Step): Long {
+        val len = if (s.audioDurSec > 0) s.audioDurSec.toLong() * s.audioRepeat else 0L
+        return if (s.durationSec > 0) (if (len > 0) minOf(len, s.durationSec.toLong()) else s.durationSec.toLong()) else len
+    }
+
+    /** Sum of the tracks over every loop plus the gaps between consecutive tracks. */
+    fun playlist(s: Step): Long {
+        val n = s.tracks.size
+        if (n == 0) return 0L
+        val sum = s.tracks.sumOf { it.durSec.toLong() }
+        return sum * s.loops + maxOf(0L, n.toLong() * s.loops - 1) * s.gapSec
+    }
+
     fun isOpenEnded(s: Step): Boolean = when (s.type) {
         StepType.COUNT_UP -> s.durationSec == 0
-        StepType.PLAY_AUDIO -> s.waitForAudio && s.durationSec == 0
+        StepType.PLAY_AUDIO -> s.waitForAudio && audioLen(s) == 0L
+        StepType.PLAYLIST -> s.tracks.any { it.durSec == 0 }
         else -> false
     }
 

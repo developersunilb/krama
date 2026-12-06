@@ -284,6 +284,10 @@ private fun SequenceCard(
                     Chip(durationLabel(sequence))
                     Chip("${sequence.stepCount()} steps")
                 }
+                if (sequence.schedule.enabled) {
+                    Spacer(Modifier.height(4.dp))
+                    Chip("⏰ ${sequence.schedule.summary()}")
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     lastUsedLabel(sequence.lastUsedAt),

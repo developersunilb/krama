@@ -190,6 +190,8 @@ object Codec {
         "audioUri" to s.audioUri, "audioName" to s.audioName, "audioRepeat" to s.audioRepeat,
         "waitForAudio" to s.waitForAudio, "repeatCount" to s.repeatCount, "vibrationMs" to s.vibrationMs,
         "children" to s.children.map { stepToMap(it) },
+        "audioDurSec" to s.audioDurSec, "shuffle" to s.shuffle, "loops" to s.loops, "gapSec" to s.gapSec,
+        "tracks" to s.tracks.map { linkedMapOf("id" to it.id, "name" to it.name, "uri" to it.uri, "durSec" to it.durSec) },
     )
 
     fun stepFromMap(raw: Any?, depth: Int = 0): Step {
@@ -210,6 +212,13 @@ object Codec {
             waitForAudio = o.bool("waitForAudio", true), repeatCount = o.int("repeatCount", d.repeatCount),
             vibrationMs = o.int("vibrationMs", d.vibrationMs),
             children = if (type == StepType.REPEAT) o.list("children").map { stepFromMap(it, depth + 1) } else emptyList(),
+            audioDurSec = o.int("audioDurSec", 0), shuffle = o.bool("shuffle", false),
+            loops = o.int("loops", 1), gapSec = o.int("gapSec", 0),
+            tracks = if (type == StepType.PLAYLIST) o.list("tracks").mapNotNull { t ->
+                val tm = t as? Map<*, *> ?: return@mapNotNull null
+                val to = JsonObj(tm)
+                Track(id = to.str("id").ifBlank { "t" + System.nanoTime() }, name = to.str("name", "Track"), uri = to.str("uri"), durSec = to.int("durSec", 0))
+            } else emptyList(),
         ).sanitized()
     }
 
@@ -224,6 +233,9 @@ object Codec {
         "id" to q.id, "name" to q.name, "icon" to q.icon, "description" to q.description,
         "createdAt" to q.createdAt, "updatedAt" to q.updatedAt, "lastUsedAt" to q.lastUsedAt,
         "steps" to q.steps.map { stepToMap(it) },
+        "schedule" to linkedMapOf(
+            "enabled" to q.schedule.enabled, "hour" to q.schedule.hour, "minute" to q.schedule.minute, "daysMask" to q.schedule.daysMask,
+        ),
     )
 
     fun sequenceFromMap(raw: Any?): Sequence {
@@ -238,6 +250,10 @@ object Codec {
             icon = o.str("icon", "🧘").ifBlank { "🧘" }.take(8), description = o.str("description").take(300),
             steps = steps, createdAt = o.long("createdAt", 0L), updatedAt = o.long("updatedAt", 0L),
             lastUsedAt = o.longOrNull("lastUsedAt"),
+            schedule = (m["schedule"] as? Map<*, *>)?.let { sm ->
+                val so = JsonObj(sm)
+                Schedule(so.bool("enabled", false), so.int("hour", 6), so.int("minute", 30), so.int("daysMask", 0b0011111)).sanitized()
+            } ?: Schedule(),
         )
     }
 

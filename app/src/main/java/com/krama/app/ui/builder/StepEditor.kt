@@ -50,6 +50,7 @@ fun StepEditor(
     step: Step,
     onChange: ((Step) -> Step) -> Unit,
     onPickAudio: () -> Unit,
+    onPickPlaylist: () -> Unit,
     onPreviewBell: (BellSound, Float) -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
@@ -136,6 +137,45 @@ fun StepEditor(
                 ToggleRow("Limit playback length", step.durationSec > 0) { on -> onChange { it.copy(durationSec = if (on) 300 else 0) } }
                 if (step.durationSec > 0) DurationEditor(step.durationSec, { v -> onChange { it.copy(durationSec = v) } })
             }
+            StepType.PLAYLIST -> {
+                Section("Tracks" + if (step.tracks.isNotEmpty()) " · ${step.tracks.size} · ${com.krama.core.Durations.human(com.krama.core.Durations.playlist(step))}" else "")
+                if (step.tracks.isEmpty()) {
+                    Text(
+                        "No tracks yet. Add audio files from your phone and they play one after another.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                step.tracks.forEachIndexed { i, t ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(26.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (t.durSec > 0) com.krama.core.Durations.clock(t.durSec.toLong()) else "length unknown",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(enabled = i > 0, onClick = { onChange { s -> s.copy(tracks = s.tracks.swap(i, i - 1)) } }) { Text("↑") }
+                        TextButton(enabled = i < step.tracks.size - 1, onClick = { onChange { s -> s.copy(tracks = s.tracks.swap(i, i + 1)) } }) { Text("↓") }
+                        TextButton(onClick = { onChange { s -> s.copy(tracks = s.tracks.filterIndexed { k, _ -> k != i }) } }) {
+                            Text("✕", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onPickPlaylist, enabled = step.tracks.size < Limits.MAX_TRACKS, modifier = Modifier.fillMaxWidth()) { Text("+ Add audio files…") }
+                Text(
+                    "Files are picked with Android’s file picker. Select several at once. KRAMA only reads the files you choose.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                Section("Playback")
+                ToggleRow("Shuffle", step.shuffle) { on -> onChange { it.copy(shuffle = on) } }
+                Stepper("Play whole playlist", step.loops, 1..Limits.MAX_PLAYLIST_LOOPS, "×") { v -> onChange { it.copy(loops = v) } }
+                Stepper("Gap between tracks", step.gapSec, 0..Limits.MAX_GAP_SEC, "s") { v -> onChange { it.copy(gapSec = v) } }
+                VolumeRow(step.volume) { v -> onChange { it.copy(volume = v) } }
+            }
             StepType.REPEAT -> {
                 Section("Rounds")
                 Stepper("Repeat the group", step.repeatCount, 1..Limits.MAX_REPEAT_COUNT, "×") { v -> onChange { it.copy(repeatCount = v) } }
@@ -162,6 +202,9 @@ fun StepEditor(
         Spacer(Modifier.height(16.dp))
     }
 }
+
+private fun <T> List<T>.swap(a: Int, b: Int): List<T> =
+    toMutableList().also { val t = it[a]; it[a] = it[b]; it[b] = t }
 
 @Composable
 private fun Section(title: String) {

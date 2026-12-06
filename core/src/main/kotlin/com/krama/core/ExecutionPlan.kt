@@ -39,6 +39,8 @@ data class PlanItem(
     val rounds: List<Round>,
     /** True if this item terminates the sequence (a STOP step). */
     val terminates: Boolean = false,
+    /** Best-known length in ms for open-ended audio (0 = unknown); only used for display and progress. */
+    val estMs: Long = 0L,
 )
 
 class PlanTooLargeException(message: String) : IllegalArgumentException(message)
@@ -49,6 +51,7 @@ object ExecutionPlanner {
         StepType.COUNTDOWN -> "Countdown"
         StepType.BELL -> "Bell"
         StepType.PLAY_AUDIO -> "Play audio"
+        StepType.PLAYLIST -> "Playlist"
         StepType.WAIT -> "Wait"
         StepType.REPEAT -> "Repeat"
         StepType.COUNT_UP -> "Count up"
@@ -125,7 +128,29 @@ object ExecutionPlanner {
                         startEffects = listOf(Effect.StartAudio(s.audioUri, s.audioName, s.volume, s.audioRepeat, maxMs, blocking)),
                         endEffects = if (blocking && maxMs != null) listOf(Effect.StopAudio) else emptyList(),
                         rounds = rounds,
+                        estMs = if (blocking) Durations.audioLen(s) * 1000L else 0L,
                     )
+                }
+                StepType.PLAYLIST -> {
+                    val n = s.tracks.size
+                    var k = 0
+                    for (loop in 1..s.loops) {
+                        val order = if (s.shuffle) shuffled(s.tracks, s.id + ":" + loop) else s.tracks
+                        for (t in order) {
+                            guard(out)
+                            k++
+                            if (s.gapSec > 0 && k > 1) out += PlanItem(
+                                step = s, title = title(s), subtitle = "Next track soon", display = ItemDisplay.COUNTDOWN,
+                                durationMs = s.gapSec * 1000L, startEffects = emptyList(), endEffects = emptyList(), rounds = rounds,
+                            )
+                            val sub = "${title(s)} · track ${(k - 1) % n + 1} of $n" + if (s.loops > 1) " · round $loop of ${s.loops}" else ""
+                            out += PlanItem(
+                                step = s, title = t.name, subtitle = sub, display = ItemDisplay.AUDIO, durationMs = null,
+                                startEffects = listOf(Effect.StartAudio(t.uri, t.name, s.volume, 1, null, true)),
+                                endEffects = emptyList(), rounds = rounds, estMs = t.durSec * 1000L,
+                            )
+                        }
+                    }
                 }
                 StepType.VIBRATION -> out += instant(s, rounds, listOf(Effect.Vibrate(s.vibrationMs)))
                 StepType.STOP_AUDIO -> out += instant(s, rounds, listOf(Effect.StopAudio))
@@ -136,6 +161,22 @@ object ExecutionPlanner {
             }
         }
         return false
+    }
+
+    /**
+     * Deterministic shuffle: the same [seed] always gives the same order, so a plan rebuilt after
+     * the process was killed lines up with the saved item index. FNV-1a seeded LCG, same as the web app.
+     */
+    fun shuffled(items: List<Track>, seed: String): List<Track> {
+        var h = 2166136261L
+        for (c in seed) { h = h xor c.code.toLong(); h = (h * 16777619L) and 0xFFFFFFFFL }
+        val a = items.toMutableList()
+        for (i in a.size - 1 downTo 1) {
+            h = (h * 1664525L + 1013904223L) and 0xFFFFFFFFL
+            val j = (h % (i + 1)).toInt()
+            val t = a[i]; a[i] = a[j]; a[j] = t
+        }
+        return a
     }
 
     private fun instant(s: Step, rounds: List<Round>, effects: List<Effect>) = PlanItem(
@@ -149,5 +190,8 @@ object ExecutionPlanner {
     }
 
     /** Sum of all known durations, used for overall progress. */
-    fun knownTotalMs(plan: List<PlanItem>): Long = plan.sumOf { it.durationMs ?: 0L }
+    fun knownTotalMs(plan: List<PlanItem>): Long = plan.sumOf { weight(it) }
+
+    /** Known length of an item for progress: real duration, else the audio length estimate. */
+    fun weight(i: PlanItem): Long = i.durationMs?.takeIf { it > 0 } ?: i.estMs
 }

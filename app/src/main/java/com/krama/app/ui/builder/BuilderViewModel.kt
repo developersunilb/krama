@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.krama.app.data.AppSettings
 import com.krama.app.data.Ids
 import com.krama.app.data.SequenceRepository
+import com.krama.core.Schedule
 import com.krama.core.Sequence
 import com.krama.core.Slot
 import com.krama.core.Step
@@ -40,6 +41,8 @@ class BuilderViewModel(
     var name by mutableStateOf("")
     var icon by mutableStateOf("🧘")
     var description by mutableStateOf("")
+    var schedule by mutableStateOf(Schedule())
+        private set
     var steps by mutableStateOf<List<Step>>(emptyList())
         private set
     var dirty by mutableStateOf(false)
@@ -70,6 +73,7 @@ class BuilderViewModel(
         name = ""
         icon = "🧘"
         description = ""
+        schedule = Schedule()
         steps = emptyList()
         dirty = false
         history.clear()
@@ -85,6 +89,7 @@ class BuilderViewModel(
                     name = q.name
                     icon = q.icon
                     description = q.description
+                    schedule = q.schedule
                     steps = q.steps
                     createdAt = q.createdAt
                     lastUsedAt = q.lastUsedAt
@@ -95,6 +100,8 @@ class BuilderViewModel(
     }
 
     fun markDirty() { dirty = true }
+
+    fun updateSchedule(s: Schedule) { schedule = s.sanitized(); dirty = true }
 
     private fun commit(newSteps: List<Step>) {
         if (newSteps == steps) return
@@ -123,6 +130,7 @@ class BuilderViewModel(
             StepType.PLAY_AUDIO -> Step(id, type, volume = defaults.defaultVolume)
             StepType.REPEAT -> Step(id, type, repeatCount = 3)
             StepType.VIBRATION -> Step(id, type, vibrationMs = 400)
+            StepType.PLAYLIST -> Step(id, type, volume = defaults.defaultVolume)
             StepType.STOP_AUDIO, StepType.STOP -> Step(id, type)
         }.copy(bellSound = defaults.defaultBell)
     }
@@ -182,7 +190,7 @@ class BuilderViewModel(
         val saved = repository.save(
             Sequence(
                 id = id, name = name.trim().ifBlank { "Untitled sequence" }, icon = icon,
-                description = description.trim(), steps = steps, createdAt = createdAt, lastUsedAt = lastUsedAt,
+                description = description.trim(), steps = steps, createdAt = createdAt, lastUsedAt = lastUsedAt, schedule = schedule,
             )
         )
         name = saved.name

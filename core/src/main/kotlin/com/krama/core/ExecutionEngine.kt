@@ -216,11 +216,12 @@ object ExecutionEngine {
         val item = plan.getOrNull(state.itemIndex)
         val elapsed = state.elapsedInItem(nowMs)
         val duration = item?.durationMs
-        val remainingMs = duration?.let { (it - elapsed).coerceAtLeast(0) }
+        val shown = duration ?: item?.estMs?.takeIf { it > 0 }
+        val remainingMs = shown?.let { (it - elapsed).coerceAtLeast(0) }
         val total = ExecutionPlanner.knownTotalMs(plan)
         var done = 0L
-        for (i in 0 until state.itemIndex.coerceAtMost(plan.size)) done += plan[i].durationMs ?: 0L
-        if (duration != null) done += elapsed.coerceAtMost(duration)
+        for (i in 0 until state.itemIndex.coerceAtMost(plan.size)) done += ExecutionPlanner.weight(plan[i])
+        if (item != null) { val w = ExecutionPlanner.weight(item); if (w > 0) done += elapsed.coerceAtMost(w) }
         val terminal = !state.status.isActive
         val nextItem = plan.drop(state.itemIndex + 1).firstOrNull { it.display != ItemDisplay.INSTANT }
         return PlayerView(
@@ -234,7 +235,7 @@ object ExecutionEngine {
             stepType = item?.step?.type,
             remainingSec = remainingMs?.let { (it + 999) / 1000 },
             elapsedSec = elapsed / 1000,
-            itemProgress = if (duration != null && duration > 0) (elapsed.toFloat() / duration).coerceIn(0f, 1f) else null,
+            itemProgress = if (shown != null && shown > 0) (elapsed.toFloat() / shown).coerceIn(0f, 1f) else null,
             overallProgress = when {
                 terminal && state.status == ExecStatus.COMPLETED -> 1f
                 total > 0 -> (done.toFloat() / total).coerceIn(0f, 1f)
@@ -247,7 +248,7 @@ object ExecutionEngine {
             itemCount = plan.size,
             canSkip = !terminal && item != null,
             notice = state.notice,
-            itemEndsAtMs = if (state.status == ExecStatus.RUNNING && remainingMs != null) nowMs + remainingMs else null,
+            itemEndsAtMs = if (state.status == ExecStatus.RUNNING && duration != null) nowMs + (duration - elapsed).coerceAtLeast(0) else null,
         )
     }
 }
