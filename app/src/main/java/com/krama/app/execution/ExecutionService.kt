@@ -128,6 +128,7 @@ class ExecutionService : Service() {
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(v), type)
             inForeground = true
+            coordinator.onServiceForeground()
         } catch (e: Exception) {
             Log.e(TAG, "startForeground failed", e)
         }

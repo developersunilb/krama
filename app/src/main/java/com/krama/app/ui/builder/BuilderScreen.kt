@@ -375,7 +375,7 @@ fun BuilderScreen(
                 ) {
                     GlyphTile(v.glyph, v.mist, size = 36.dp, fontSize = 18)
                     Spacer(Modifier.width(10.dp))
-                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -402,6 +402,7 @@ fun BuilderScreen(
                     pickPlaylist.launch(arrayOf("audio/*"))
                 },
                 onPreviewBell = { b, vol -> container.effects.previewBell(b, vol) },
+                onPreviewSpeech = { t, r, v -> container.effects.previewSpeech(t, r, v) },
                 onDuplicate = {
                     val id = editing.id
                     vm.endEdit()
@@ -457,7 +458,7 @@ fun BuilderScreen(
 private fun HeaderCard(vm: BuilderViewModel, onIcon: () -> Unit) {
     Card(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Krama.colors.card),
+        colors = CardDefaults.cardColors(containerColor = Krama.colors.card, contentColor = MaterialTheme.colorScheme.onSurface),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
@@ -575,7 +576,10 @@ private fun StepRowCard(
         GroupRails(row.depth)
         Card(
             shape = if (isGroup) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = if (isGroup) v.mist else Krama.colors.card),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isGroup) v.mist else Krama.colors.card,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
             border = if (highlight) BorderStroke(1.5.dp, v.accent.copy(alpha = 0.6f)) else null,
             elevation = CardDefaults.cardElevation(defaultElevation = if (isGroup) 0.dp else 1.dp),
             modifier = Modifier
@@ -594,7 +598,7 @@ private fun StepRowCard(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 "× ${s.repeatCount}",
-                                style = MaterialTheme.typography.labelLarge, color = Color.White,
+                                style = MaterialTheme.typography.labelLarge, color = Krama.colors.onAccent,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background(v.accent).padding(horizontal = 8.dp, vertical = 2.dp),
                             )
                         }
@@ -658,7 +662,7 @@ private fun GroupEndRow(
                     style = MaterialTheme.typography.labelLarge, color = v.accent,
                 )
                 Spacer(Modifier.weight(1f))
-                Text("end of ${titleOf(row.group).lowercase()}", style = MaterialTheme.typography.labelSmall, color = v.accent.copy(alpha = 0.7f))
+                Text("end of ${titleOf(row.group).lowercase()}", style = MaterialTheme.typography.labelSmall, color = v.accent)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 LibraryOrder.filter { canNest || it != StepType.REPEAT }.forEach { type ->
@@ -712,7 +716,7 @@ private fun Library(
                     ) {
                         GlyphTile(v.glyph, v.mist, size = 44.dp, fontSize = 22)
                         Spacer(Modifier.height(6.dp))
-                        Text(v.name, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        Text(v.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
                 }
             }

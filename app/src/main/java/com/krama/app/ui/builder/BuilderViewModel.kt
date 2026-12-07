@@ -131,6 +131,7 @@ class BuilderViewModel(
             StepType.REPEAT -> Step(id, type, repeatCount = 3)
             StepType.VIBRATION -> Step(id, type, vibrationMs = 400)
             StepType.PLAYLIST -> Step(id, type, volume = defaults.defaultVolume)
+            StepType.SPEAK -> Step(id, type, volume = defaults.defaultVolume)
             StepType.STOP_AUDIO, StepType.STOP -> Step(id, type)
         }.copy(bellSound = defaults.defaultBell)
     }

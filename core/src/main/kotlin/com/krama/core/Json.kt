@@ -190,7 +190,7 @@ object Codec {
         "audioUri" to s.audioUri, "audioName" to s.audioName, "audioRepeat" to s.audioRepeat,
         "waitForAudio" to s.waitForAudio, "repeatCount" to s.repeatCount, "vibrationMs" to s.vibrationMs,
         "children" to s.children.map { stepToMap(it) },
-        "audioDurSec" to s.audioDurSec, "shuffle" to s.shuffle, "loops" to s.loops, "gapSec" to s.gapSec,
+        "text" to s.text, "speakWait" to s.speakWait, "rate" to s.rate, "audioDurSec" to s.audioDurSec, "shuffle" to s.shuffle, "loops" to s.loops, "gapSec" to s.gapSec,
         "tracks" to s.tracks.map { linkedMapOf("id" to it.id, "name" to it.name, "uri" to it.uri, "durSec" to it.durSec) },
     )
 
@@ -212,6 +212,7 @@ object Codec {
             waitForAudio = o.bool("waitForAudio", true), repeatCount = o.int("repeatCount", d.repeatCount),
             vibrationMs = o.int("vibrationMs", d.vibrationMs),
             children = if (type == StepType.REPEAT) o.list("children").map { stepFromMap(it, depth + 1) } else emptyList(),
+            text = o.str("text"), speakWait = o.bool("speakWait", true), rate = o.float("rate", 1f),
             audioDurSec = o.int("audioDurSec", 0), shuffle = o.bool("shuffle", false),
             loops = o.int("loops", 1), gapSec = o.int("gapSec", 0),
             tracks = if (type == StepType.PLAYLIST) o.list("tracks").mapNotNull { t ->

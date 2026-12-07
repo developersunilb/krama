@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.krama.core.design.Tokens
 
 // Calm palette: warm ivory, sage, muted lavender, soft terracotta, gentle grey.
 object Palette {
@@ -23,25 +24,25 @@ object Palette {
     val IvoryDeep = Color(0xFFF2ECDF)
     val Paper = Color(0xFFFFFDF8)
     val Sage = Color(0xFF8FA98B)
-    val SageDeep = Color(0xFF5E7A5A)
+    val SageDeep = Color(0xFF4F6B4B)
     val SageMist = Color(0xFFE3EBDF)
     val Lavender = Color(0xFFA99BC9)
     val LavenderDeep = Color(0xFF6E5F95)
     val LavenderMist = Color(0xFFECE7F5)
     val Terracotta = Color(0xFFC98A6B)
-    val TerracottaDeep = Color(0xFF9C5F43)
+    val TerracottaDeep = Color(0xFF8C5139)
     val TerracottaMist = Color(0xFFF6E6DC)
     val Grey = Color(0xFF8C8A86)
     val Ink = Color(0xFF34322E)
     val InkSoft = Color(0xFF66625B)
-    val Rose = Color(0xFFB4615A)
+    val Rose = Color(0xFF9E4A44)
 
     val Night = Color(0xFF1C1B19)
     val NightCard = Color(0xFF26251F)
     val NightRaised = Color(0xFF302E28)
 }
 
-/** Extra tokens Material doesn't model: per-control accent colours. */
+/** Extra tokens Material doesn't model: per-control accent colours. Values come from core [Tokens]. */
 @Immutable
 data class KramaColors(
     val sage: Color, val sageMist: Color,
@@ -50,25 +51,18 @@ data class KramaColors(
     val grey: Color, val greyMist: Color,
     val rose: Color, val roseMist: Color,
     val card: Color, val workspace: Color,
+    /** Text/icon colour for content sitting on a solid accent fill. */
+    val onAccent: Color,
 )
 
-private val LightKrama = KramaColors(
-    sage = Palette.SageDeep, sageMist = Palette.SageMist,
-    lavender = Palette.LavenderDeep, lavenderMist = Palette.LavenderMist,
-    terracotta = Palette.TerracottaDeep, terracottaMist = Palette.TerracottaMist,
-    grey = Palette.InkSoft, greyMist = Color(0xFFECE9E3),
-    rose = Palette.Rose, roseMist = Color(0xFFF5E1DE),
-    card = Palette.Paper, workspace = Palette.IvoryDeep,
+private fun Tokens.toKrama() = KramaColors(
+    sage = Color(sage), sageMist = Color(sageMist), lavender = Color(lavender), lavenderMist = Color(lavenderMist),
+    terracotta = Color(terracotta), terracottaMist = Color(terracottaMist), grey = Color(grey), greyMist = Color(greyMist),
+    rose = Color(rose), roseMist = Color(roseMist), card = Color(card), workspace = Color(workspace), onAccent = Color(onAccent),
 )
 
-private val DarkKrama = KramaColors(
-    sage = Color(0xFFA9C2A4), sageMist = Color(0xFF2F3A2D),
-    lavender = Color(0xFFC3B6E3), lavenderMist = Color(0xFF353046),
-    terracotta = Color(0xFFE2A487), terracottaMist = Color(0xFF443129),
-    grey = Color(0xFFBDB8AE), greyMist = Color(0xFF34322D),
-    rose = Color(0xFFE29A92), roseMist = Color(0xFF45302D),
-    card = Palette.NightCard, workspace = Color(0xFF22211D),
-)
+private val LightKrama = Tokens.Light.toKrama()
+private val DarkKrama = Tokens.Dark.toKrama()
 
 val LocalKramaColors = staticCompositionLocalOf { LightKrama }
 
@@ -77,43 +71,47 @@ object Krama {
         @Composable get() = LocalKramaColors.current
 }
 
-private val LightScheme = lightColorScheme(
-    primary = Palette.SageDeep, onPrimary = Color.White,
-    primaryContainer = Palette.SageMist, onPrimaryContainer = Color(0xFF263524),
-    secondary = Palette.LavenderDeep, onSecondary = Color.White,
-    secondaryContainer = Palette.LavenderMist, onSecondaryContainer = Color(0xFF2E2547),
-    tertiary = Palette.TerracottaDeep, onTertiary = Color.White,
-    tertiaryContainer = Palette.TerracottaMist, onTertiaryContainer = Color(0xFF3E2214),
-    background = Palette.Ivory, onBackground = Palette.Ink,
-    surface = Palette.Ivory, onSurface = Palette.Ink,
-    surfaceVariant = Palette.IvoryDeep, onSurfaceVariant = Palette.InkSoft,
-    surfaceContainerLowest = Palette.Paper,
-    surfaceContainerLow = Color(0xFFF7F2E8),
-    surfaceContainer = Palette.IvoryDeep,
-    surfaceContainerHigh = Color(0xFFEDE6D7),
-    surfaceContainerHighest = Color(0xFFE7DFCF),
-    outline = Color(0xFFCFC7B8), outlineVariant = Color(0xFFE3DCCF),
-    error = Palette.Rose,
-)
+private val LightScheme = Tokens.Light.let { t ->
+    lightColorScheme(
+        primary = Color(t.primary), onPrimary = Color(t.onPrimary),
+        primaryContainer = Color(t.primaryContainer), onPrimaryContainer = Color(t.onPrimaryContainer),
+        secondary = Color(t.secondary), onSecondary = Color(t.onSecondary),
+        secondaryContainer = Color(t.secondaryContainer), onSecondaryContainer = Color(t.onSecondaryContainer),
+        tertiary = Color(t.tertiary), onTertiary = Color(t.onTertiary),
+        tertiaryContainer = Color(t.tertiaryContainer), onTertiaryContainer = Color(t.onTertiaryContainer),
+        background = Color(t.background), onBackground = Color(t.ink),
+        surface = Color(t.background), onSurface = Color(t.ink),
+        surfaceVariant = Color(t.surfaceVariant), onSurfaceVariant = Color(t.onSurfaceVariant),
+        surfaceContainerLowest = Color(t.card),
+        surfaceContainerLow = Color(0xFFF7F2E8),
+        surfaceContainer = Color(t.workspace),
+        surfaceContainerHigh = Color(t.chip),
+        surfaceContainerHighest = Color(0xFFE7DFCF),
+        outline = Color(0xFFCFC7B8), outlineVariant = Color(0xFFE3DCCF),
+        error = Color(t.error), onError = Color(t.onError),
+    )
+}
 
-private val DarkScheme = darkColorScheme(
-    primary = Color(0xFFA9C2A4), onPrimary = Color(0xFF1E2B1C),
-    primaryContainer = Color(0xFF3A4A37), onPrimaryContainer = Color(0xFFDDE8D9),
-    secondary = Color(0xFFC3B6E3), onSecondary = Color(0xFF2B2440),
-    secondaryContainer = Color(0xFF433B5A), onSecondaryContainer = Color(0xFFE9E3F7),
-    tertiary = Color(0xFFE2A487), onTertiary = Color(0xFF3E2214),
-    tertiaryContainer = Color(0xFF5A3B2C), onTertiaryContainer = Color(0xFFF8E2D6),
-    background = Palette.Night, onBackground = Color(0xFFECE6DA),
-    surface = Palette.Night, onSurface = Color(0xFFECE6DA),
-    surfaceVariant = Palette.NightRaised, onSurfaceVariant = Color(0xFFC4BDB0),
-    surfaceContainerLowest = Color(0xFF161513),
-    surfaceContainerLow = Palette.NightCard,
-    surfaceContainer = Palette.NightCard,
-    surfaceContainerHigh = Palette.NightRaised,
-    surfaceContainerHighest = Color(0xFF3A3832),
-    outline = Color(0xFF5A5650), outlineVariant = Color(0xFF3F3C36),
-    error = Color(0xFFE29A92),
-)
+private val DarkScheme = Tokens.Dark.let { t ->
+    darkColorScheme(
+        primary = Color(t.primary), onPrimary = Color(t.onPrimary),
+        primaryContainer = Color(t.primaryContainer), onPrimaryContainer = Color(t.onPrimaryContainer),
+        secondary = Color(t.secondary), onSecondary = Color(t.onSecondary),
+        secondaryContainer = Color(t.secondaryContainer), onSecondaryContainer = Color(t.onSecondaryContainer),
+        tertiary = Color(t.tertiary), onTertiary = Color(t.onTertiary),
+        tertiaryContainer = Color(t.tertiaryContainer), onTertiaryContainer = Color(t.onTertiaryContainer),
+        background = Color(t.background), onBackground = Color(t.ink),
+        surface = Color(t.background), onSurface = Color(t.ink),
+        surfaceVariant = Color(t.surfaceVariant), onSurfaceVariant = Color(t.onSurfaceVariant),
+        surfaceContainerLowest = Color(0xFF161513),
+        surfaceContainerLow = Color(t.card),
+        surfaceContainer = Color(t.card),
+        surfaceContainerHigh = Color(t.chip),
+        surfaceContainerHighest = Color(0xFF3A3832),
+        outline = Color(0xFF5A5650), outlineVariant = Color(0xFF3F3C36),
+        error = Color(t.error), onError = Color(t.onError),
+    )
+}
 
 private val Display = FontFamily.Serif
 

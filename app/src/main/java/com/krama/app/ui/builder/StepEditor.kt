@@ -52,6 +52,7 @@ fun StepEditor(
     onPickAudio: () -> Unit,
     onPickPlaylist: () -> Unit,
     onPreviewBell: (BellSound, Float) -> Unit,
+    onPreviewSpeech: (String, Float, Float) -> Unit = { _, _, _ -> },
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     onDone: () -> Unit,
@@ -175,6 +176,34 @@ fun StepEditor(
                 Stepper("Play whole playlist", step.loops, 1..Limits.MAX_PLAYLIST_LOOPS, "×") { v -> onChange { it.copy(loops = v) } }
                 Stepper("Gap between tracks", step.gapSec, 0..Limits.MAX_GAP_SEC, "s") { v -> onChange { it.copy(gapSec = v) } }
                 VolumeRow(step.volume) { v -> onChange { it.copy(volume = v) } }
+            }
+            StepType.SPEAK -> {
+                Section("Text to read aloud")
+                OutlinedTextField(
+                    value = step.text, onValueChange = { v -> onChange { it.copy(text = v.take(Limits.MAX_SPEAK_CHARS)) } },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 6,
+                    placeholder = { Text("e.g. Halfway there. Keep your eyes closed and breathe slowly.") },
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { onPreviewSpeech(step.text, step.rate, step.volume) }) { Text("▶  Hear it") }
+                Text(
+                    "Uses your phone’s own text-to-speech voice (Google). About ${com.krama.core.Durations.speakSec(step)} s at this speed.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                Section("Speed")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0.8f to "Slow", 1f to "Normal", 1.25f to "Brisk").forEach { (r, n) ->
+                        FilterChip(selected = step.rate == r, onClick = { onChange { it.copy(rate = r) } }, label = { Text(n) })
+                    }
+                }
+                VolumeRow(step.volume) { v -> onChange { it.copy(volume = v) } }
+                ToggleRow("Wait until it finishes", step.speakWait) { on -> onChange { it.copy(speakWait = on) } }
+                Text(
+                    "If you pause the sequence while it is speaking, the text is read again from the start on resume.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             StepType.REPEAT -> {
                 Section("Rounds")

@@ -11,6 +11,7 @@ enum class StepType {
     BELL,
     PLAY_AUDIO,
     PLAYLIST,
+    SPEAK,
     WAIT,
     REPEAT,
     COUNT_UP,
@@ -44,6 +45,9 @@ object Limits {
     const val MAX_TRACKS = 100
     const val MAX_GAP_SEC = 60
     const val MAX_PLAYLIST_LOOPS = 99
+    const val MAX_SPEAK_CHARS = 600
+    const val MIN_SPEAK_RATE = 0.5f
+    const val MAX_SPEAK_RATE = 1.8f
 
     /** Maximum nesting of REPEAT groups (a group inside a group inside a group). */
     const val MAX_GROUP_DEPTH = 3
@@ -108,6 +112,12 @@ data class Step(
     val loops: Int = 1,
     /** PLAYLIST: silent seconds between tracks. */
     val gapSec: Int = 0,
+    /** SPEAK: the text read aloud by the device text-to-speech voice. */
+    val text: String = "",
+    /** SPEAK: when true the sequence waits until the speech has finished. */
+    val speakWait: Boolean = true,
+    /** SPEAK: speech rate, 1.0 = normal. */
+    val rate: Float = 1f,
 ) {
     /** Returns a copy with every numeric property clamped into its valid range. */
     fun sanitized(): Step = copy(
@@ -122,6 +132,8 @@ data class Step(
         audioDurSec = audioDurSec.coerceIn(0, Limits.MAX_DURATION_SEC),
         loops = loops.coerceIn(1, Limits.MAX_PLAYLIST_LOOPS),
         gapSec = gapSec.coerceIn(0, Limits.MAX_GAP_SEC),
+        text = text.take(Limits.MAX_SPEAK_CHARS),
+        rate = if (rate.isNaN()) 1f else rate.coerceIn(Limits.MIN_SPEAK_RATE, Limits.MAX_SPEAK_RATE),
         tracks = tracks.take(Limits.MAX_TRACKS).map { it.copy(name = it.name.take(120), durSec = it.durSec.coerceIn(0, Limits.MAX_DURATION_SEC)) },
         children = if (type == StepType.REPEAT) children.map { it.sanitized() } else emptyList(),
     )
@@ -188,6 +200,7 @@ object Durations {
         StepType.BELL -> (s.repetitions - 1).coerceAtLeast(0).toLong() * s.intervalSec
         StepType.PLAY_AUDIO -> if (s.waitForAudio) audioLen(s) else 0L
         StepType.PLAYLIST -> playlist(s)
+        StepType.SPEAK -> if (s.speakWait) speakSec(s) else 0L
         StepType.REPEAT -> estimate(s.children) * s.repeatCount
         else -> 0L
     }
@@ -196,6 +209,12 @@ object Durations {
     fun audioLen(s: Step): Long {
         val len = if (s.audioDurSec > 0) s.audioDurSec.toLong() * s.audioRepeat else 0L
         return if (s.durationSec > 0) (if (len > 0) minOf(len, s.durationSec.toLong()) else s.durationSec.toLong()) else len
+    }
+
+    /** Rough speaking time: about 2.4 words a second at normal speed, plus a second of lead-in. */
+    fun speakSec(s: Step): Long {
+        val words = s.text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+        return if (words == 0) 0L else Math.ceil(words / (2.4 * s.rate)).toLong() + 1
     }
 
     /** Sum of the tracks over every loop plus the gaps between consecutive tracks. */

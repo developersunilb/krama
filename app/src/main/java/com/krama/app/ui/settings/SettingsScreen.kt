@@ -213,7 +213,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
     )
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Krama.colors.card),
+        colors = CardDefaults.cardColors(containerColor = Krama.colors.card, contentColor = MaterialTheme.colorScheme.onSurface),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp)) { content() }

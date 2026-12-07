@@ -26,6 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,6 +80,11 @@ class ExecutionCoordinator(
 
     /** True when the current pause was caused by an audio interruption (e.g. a phone call). */
     private var pausedByInterruption = false
+
+    @Volatile private var foregroundGate: CompletableDeferred<Unit>? = null
+
+    /** Called by [ExecutionService] once it has entered the foreground. */
+    fun onServiceForeground() { foregroundGate?.complete(Unit) }
 
     init {
         effects.onAudioFinished = { token, error -> onAudioFinished(token, error) }
@@ -154,9 +160,19 @@ class ExecutionCoordinator(
             val t = ExecutionEngine.start(plan, executionId, sequence.id, sequence.name, clock(), System.currentTimeMillis())
             active = Active(sequence, plan, t.state)
             Log.i(TAG, "start: execution=$executionId sequence='${sequence.name}' items=${plan.size} status=${t.state.status}")
+            if (t.state.status.isActive) {
+                // Promote the foreground service BEFORE any sound starts. Starting playback while
+                // the app is still in the background (an alarm firing with the app closed) makes
+                // the audio-focus request fail, which used to pause the run immediately.
+                _view.value = ExecutionEngine.view(plan, t.state, clock())
+                val gate = CompletableDeferred<Unit>()
+                foregroundGate = gate
+                if (startService()) withTimeoutOrNull(2_000L) { gate.await() }
+                    ?: Log.w(TAG, "foreground service not confirmed within 2s; starting anyway")
+                foregroundGate = null
+            }
             applyLocked(t, forceSave = true)
             repository.markUsed(sequence.id)
-            if (active != null) startService()
             LaunchResult.Started
         }
     }
@@ -203,6 +219,7 @@ class ExecutionCoordinator(
         command(if (interrupted) "audioInterrupted" else "audioRestored") { a, now ->
             when {
                 interrupted && a.state.status == ExecStatus.RUNNING -> {
+                    Log.i(TAG, "AUTO-PAUSE: audio focus lost permanently or output unplugged (canAutoResume=$canAutoResume)")
                     pausedByInterruption = canAutoResume
                     effects.pauseAudio()
                     ExecutionEngine.pause(a.state, now)
@@ -258,7 +275,7 @@ class ExecutionCoordinator(
 
         when (t.state.status) {
             ExecStatus.STOPPED, ExecStatus.COMPLETED -> {
-                if (t.state.status == ExecStatus.STOPPED) effects.stopAll() else effects.stopAudio()
+                if (t.state.status == ExecStatus.STOPPED) effects.stopAll() else { effects.stopAudio(); effects.shutdownSpeech() }
                 active = null
                 pausedByInterruption = false
                 // Publish to the UI first, then clear persistence in a non-cancellable block:
@@ -291,6 +308,7 @@ class ExecutionCoordinator(
                 is Effect.RingBell -> effects.ringBell(e.sound, e.volume)
                 is Effect.Vibrate -> effects.vibrate(e.durationMs)
                 is Effect.StartAudio -> effects.startAudio(e, executionId)
+                is Effect.Speak -> effects.speak(e, executionId)
                 Effect.StopAudio -> effects.stopAudio()
                 Effect.StopVibration -> effects.stopVibration()
             }

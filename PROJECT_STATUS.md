@@ -81,3 +81,18 @@ Install: copy `app-debug.apk` to the phone, open it, and allow "Install unknown 
 ## Deferred
 
 - More sound collections, templates, home-screen widget, statistics, Wear OS.
+
+
+## Update 3: alarm audio fix, Text control, dark-mode contrast
+
+- **Alarm audio paused (fixed).** Root cause, two parts: (1) the run's sound effects started *before* the foreground service was promoted, so an alarm firing with the app closed asked for audio focus from a background app and was refused, which Media3 reports as a permanent focus loss; the coordinator then auto-paused the run and never resumed it. (2) The "alarm started" notification used a high-importance channel with a sound, which can take transient audio focus, and a transient loss also paused the run. Fixes: launch now promotes the foreground service and waits (max 2 s) for it before any sound starts; transient focus loss no longer pauses the sequence (Media3 holds and resumes playback itself); the "started" notice uses a silent low-importance channel (`alarm_started`); every automatic pause is logged with its reason (`AUTO-PAUSE`).
+- **Text control (SPEAK).** Reads text aloud with the phone's text-to-speech engine. Wait-until-finished (default) or in background; speed Slow/Normal/Brisk; volume; "Hear it" preview. Pausing stops the speech and it is read again from the start on resume (Android TTS has no pause). If no engine or language is available the step is skipped with a notice. Needs no permission; the manifest has a `<queries>` entry for the TTS service.
+- **Dark-mode readability.** All colour pairings now live in `core/design/ThemeTokens.kt` and are checked by `ThemeContrastTest` (WCAG AA 4.5:1, light and dark). Failing pairs found and fixed: light sage, terracotta and rose accents on their tinted backgrounds (3.5-4.3 : 1, darkened); white text on the pale accent badge ("x 3" on repeat groups) in dark mode (about 1.9 : 1, now a dark `onAccent`); "end of group" label at 70% opacity (below 3 : 1, now solid); white play glyph on the running terracotta button; 80% opacity banner text. Cards now set an explicit content colour instead of inheriting one.
+
+### More device tests
+
+| # | Test | Expected |
+|---|---|---|
+| R | Set an alarm 2 min ahead for a sequence with Play audio or a Playlist, close KRAMA, wait | Audio starts and keeps playing; the sequence shows Running, not Paused; the "started" notice makes no sound |
+| S | Add a Text control ("Halfway there"), run it with Wait on; then with Wait off | Phone speaks; the sequence waits until done (or carries on in background mode); pausing mid-sentence then resuming repeats the sentence |
+| T | Switch to dark mode; open the builder with a Repeat group, the alarm card and the home list | All text readable, including the "x N" badge and "end of group" label |

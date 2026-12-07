@@ -56,6 +56,7 @@ fun visualFor(type: StepType): StepVisual {
         StepType.BELL -> StepVisual("🔔", "Bell", "Ring a calming bell", c.terracotta, c.terracottaMist)
         StepType.PLAY_AUDIO -> StepVisual("🎵", "Play audio", "Play a file from your phone", c.lavender, c.lavenderMist)
         StepType.PLAYLIST -> StepVisual("🎶", "Playlist", "Play several files in order", c.lavender, c.lavenderMist)
+        StepType.SPEAK -> StepVisual("💬", "Text", "Read text aloud with the phone’s voice", c.terracotta, c.terracottaMist)
         StepType.WAIT -> StepVisual("🍃", "Wait", "A quiet pause between steps", c.sage, c.sageMist)
         StepType.REPEAT -> StepVisual("🔁", "Repeat", "Repeat a group of steps", c.lavender, c.lavenderMist)
         StepType.COUNT_UP -> StepVisual("⏱️", "Count up", "Track elapsed time", c.sage, c.sageMist)
@@ -67,7 +68,7 @@ fun visualFor(type: StepType): StepVisual {
 
 /** Library order shown in the builder palette. */
 val LibraryOrder = listOf(
-    StepType.COUNTDOWN, StepType.BELL, StepType.REPEAT, StepType.WAIT, StepType.PLAY_AUDIO, StepType.PLAYLIST,
+    StepType.COUNTDOWN, StepType.BELL, StepType.REPEAT, StepType.WAIT, StepType.PLAY_AUDIO, StepType.PLAYLIST, StepType.SPEAK,
     StepType.COUNT_UP, StepType.VIBRATION, StepType.STOP_AUDIO, StepType.STOP,
 )
 
@@ -94,6 +95,10 @@ fun summaryOf(s: Step): String = when (s.type) {
         append("${s.tracks.size} track${if (s.tracks.size == 1) "" else "s"} · ${Durations.human(Durations.playlist(s))}")
         if (s.shuffle) append(" · shuffled")
         if (s.loops > 1) append(" · ${s.loops}×")
+    }
+    StepType.SPEAK -> if (s.text.isBlank()) "Add the text to read" else buildString {
+        append("“").append(s.text.trim().take(60)).append(if (s.text.trim().length > 60) "…”" else "”")
+        if (!s.speakWait) append(" · in background")
     }
     StepType.REPEAT -> "${s.repeatCount} rounds · ${s.children.size} step${if (s.children.size == 1) "" else "s"}"
     StepType.VIBRATION -> "${s.vibrationMs} ms"

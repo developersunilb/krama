@@ -2,6 +2,12 @@ package com.krama.app.execution
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
 import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
@@ -138,6 +144,7 @@ class EffectPlayer(
 
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     if (audioToken == null) return
+                    Log.i(TAG, "playWhenReady=$playWhenReady reason=$reason")
                     when (reason) {
                         // Permanent focus loss (another media app took over): pause, no auto-resume.
                         Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ->
@@ -151,10 +158,13 @@ class EffectPlayer(
                 override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
                     if (audioToken == null) return
                     when (playbackSuppressionReason) {
+                        // Media3 holds playback itself and resumes it when focus returns, so the
+                        // sequence is NOT paused for a short interruption such as a notification
+                        // sound. (Pausing here used to leave wake-up audio stuck on "Paused".)
                         Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS ->
-                            scope.launch { onAudioInterrupted?.invoke(true, true) }
+                            Log.i(TAG, "Transient audio focus loss: playback held by Media3, sequence keeps running")
                         Player.PLAYBACK_SUPPRESSION_REASON_NONE ->
-                            scope.launch { onAudioInterrupted?.invoke(false, true) }
+                            Log.i(TAG, "Audio focus back: playback resumes by itself")
                     }
                 }
 
@@ -221,13 +231,140 @@ class EffectPlayer(
 
     fun pauseAudio() {
         player?.pause()
+        // Text-to-speech has no pause: stop it and say the whole text again on resume.
+        if (speakToken != null) { tts?.stop(); abandonSpeechFocus() }
     }
 
     fun resumeAudio() {
         if (audioToken != null) player?.play()
+        val s = pendingSpeech
+        val t = speakToken
+        if (s != null && t != null) speak(s, t)
+    }
+
+    // ---- Text to speech ------------------------------------------------------------------
+
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var ttsFailed = false
+    private val ttsWaiting = ArrayList<Runnable>()
+    private var speakToken: String? = null          // execution waiting on speech (blocking only)
+    private var pendingSpeech: Effect.Speak? = null // text to repeat after a pause
+    private var utteranceCounter = 0
+    private var speechFocus: AudioFocusRequest? = null
+
+    private fun ensureTts() {
+        if (tts != null) return
+        ttsFailed = false
+        tts = TextToSpeech(context) { status ->
+            scope.launch {
+                val engine = tts
+                if (status != TextToSpeech.SUCCESS || engine == null) {
+                    ttsFailed = true
+                } else {
+                    var r = engine.setLanguage(Locale.getDefault())
+                    if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = engine.setLanguage(Locale.ENGLISH)
+                    if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) ttsFailed = true
+                    engine.setAudioAttributes(
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+                    )
+                    engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+                        override fun onDone(utteranceId: String?) { scope.launch { speechEnded(utteranceId, null) } }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) { scope.launch { speechEnded(utteranceId, "Text to speech failed — skipped") } }
+                        override fun onError(utteranceId: String?, errorCode: Int) { scope.launch { speechEnded(utteranceId, "Text to speech failed — skipped") } }
+                    })
+                    ttsReady = !ttsFailed
+                }
+                val waiting = ttsWaiting.toList(); ttsWaiting.clear()
+                waiting.forEach { it.run() }
+            }
+        }
+    }
+
+    private fun speechEnded(utteranceId: String?, error: String?) {
+        val token = speakToken ?: return
+        if (utteranceId == null || !utteranceId.startsWith("$token#")) return   // stale / preview
+        speakToken = null
+        pendingSpeech = null
+        abandonSpeechFocus()
+        Log.i(TAG, "Speech finished token=$token error=$error")
+        scope.launch { onAudioFinished?.invoke(token, error) }
+    }
+
+    /** Reads text aloud. Blocking speech reports back through [onAudioFinished]. */
+    fun speak(effect: Effect.Speak, token: String) {
+        tts?.stop()
+        if (effect.text.isBlank()) {
+            if (effect.blocking) reportLater(token, "No text to read — skipped")
+            return
+        }
+        speakToken = if (effect.blocking) token else null
+        pendingSpeech = if (effect.blocking) effect else null
+        ensureTts()
+        val run = Runnable {
+            val engine = tts
+            if (engine == null || !ttsReady) {
+                speakToken = null; pendingSpeech = null
+                if (effect.blocking) reportLater(token, "Text to speech is not available on this phone — skipped")
+            } else if (effect.blocking && speakToken != token) {
+                // cancelled while the engine was starting
+            } else {
+                engine.setSpeechRate(effect.rate.coerceIn(0.5f, 1.8f))
+                requestSpeechFocus()
+                val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, effect.volume.coerceIn(0f, 1f)) }
+                val id = "$token#${++utteranceCounter}"
+                if (engine.speak(effect.text, TextToSpeech.QUEUE_FLUSH, params, id) != TextToSpeech.SUCCESS) {
+                    speakToken = null; pendingSpeech = null; abandonSpeechFocus()
+                    if (effect.blocking) reportLater(token, "Text to speech failed — skipped")
+                }
+            }
+        }
+        if (ttsReady || ttsFailed) run.run() else ttsWaiting += run
+    }
+
+    /** Builder preview ("Hear it"). Does not touch the running sequence. */
+    fun previewSpeech(text: String, rate: Float, volume: Float) {
+        speakToken = null
+        speak(Effect.Speak(text.ifBlank { "Hello from KRAMA" }, volume, rate, false), "preview")
+    }
+
+    private fun requestSpeechFocus() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || speechFocus != null) return
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setOnAudioFocusChangeListener { }
+            .build()
+        speechFocus = req
+        am.requestAudioFocus(req)
+    }
+
+    private fun abandonSpeechFocus() {
+        val req = speechFocus ?: return
+        speechFocus = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.abandonAudioFocusRequest(req)
+    }
+
+    private fun stopSpeech() {
+        speakToken = null
+        pendingSpeech = null
+        tts?.stop()
+        abandonSpeechFocus()
+    }
+
+    /** Releases the engine when no sequence is running. */
+    fun shutdownSpeech() {
+        stopSpeech()
+        tts?.shutdown()
+        tts = null
+        ttsReady = false
+        ttsWaiting.clear()
     }
 
     fun stopAudio() {
+        stopSpeech()
         limitJob?.cancel()
         limitJob = null
         audioToken = null
@@ -242,6 +379,7 @@ class EffectPlayer(
         stopAudio()
         stopBells()
         stopVibration()
+        shutdownSpeech()
         player?.release()
         player = null
     }

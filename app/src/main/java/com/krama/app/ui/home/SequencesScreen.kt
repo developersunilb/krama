@@ -225,11 +225,11 @@ private fun RunningBanner(view: PlayerView, onOpen: () -> Unit, onStop: () -> Un
     Card(
         onClick = onOpen,
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(if (paused) Palette.Terracotta else Palette.Sage))
+            Box(Modifier.size(10.dp).clip(CircleShape).background(if (paused) Krama.colors.terracotta else Krama.colors.sage))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -241,7 +241,7 @@ private fun RunningBanner(view: PlayerView, onOpen: () -> Unit, onStop: () -> Un
                         append(view.title)
                         view.remainingSec?.let { append(" · ${Durations.clock(it)} left") }
                     },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -264,7 +264,7 @@ private fun SequenceCard(
     Card(
         onClick = onEdit,
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Krama.colors.card),
+        colors = CardDefaults.cardColors(containerColor = Krama.colors.card, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -299,10 +299,10 @@ private fun SequenceCard(
                     onClick = onPlay,
                     modifier = Modifier.size(52.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (isRunning) Palette.Terracotta else MaterialTheme.colorScheme.primary,
+                        containerColor = if (isRunning) Krama.colors.terracotta else MaterialTheme.colorScheme.primary,
                     ),
                 ) {
-                    PlayGlyph(Color.White)
+                    PlayGlyph(if (isRunning) Krama.colors.onAccent else MaterialTheme.colorScheme.onPrimary)
                 }
                 Row {
                     IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.onSurfaceVariant) }

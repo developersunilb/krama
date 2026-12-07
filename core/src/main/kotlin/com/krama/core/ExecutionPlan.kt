@@ -14,6 +14,8 @@ sealed class Effect {
         /** True when the sequence is waiting on this playback to finish. */
         val blocking: Boolean,
     ) : Effect()
+    /** Read [text] aloud with the device text-to-speech voice. */
+    data class Speak(val text: String, val volume: Float, val rate: Float, val blocking: Boolean) : Effect()
     data object StopAudio : Effect()
     data object StopVibration : Effect()
 }
@@ -52,6 +54,7 @@ object ExecutionPlanner {
         StepType.BELL -> "Bell"
         StepType.PLAY_AUDIO -> "Play audio"
         StepType.PLAYLIST -> "Playlist"
+        StepType.SPEAK -> "Speak text"
         StepType.WAIT -> "Wait"
         StepType.REPEAT -> "Repeat"
         StepType.COUNT_UP -> "Count up"
@@ -129,6 +132,16 @@ object ExecutionPlanner {
                         endEffects = if (blocking && maxMs != null) listOf(Effect.StopAudio) else emptyList(),
                         rounds = rounds,
                         estMs = if (blocking) Durations.audioLen(s) * 1000L else 0L,
+                    )
+                }
+                StepType.SPEAK -> {
+                    val fx = Effect.Speak(s.text, s.volume, s.rate, s.speakWait)
+                    out += PlanItem(
+                        step = s, title = title(s), subtitle = s.text.trim().take(80),
+                        display = if (s.speakWait) ItemDisplay.AUDIO else ItemDisplay.INSTANT,
+                        durationMs = if (s.speakWait) null else 0L,
+                        startEffects = listOf(fx), endEffects = emptyList(), rounds = rounds,
+                        estMs = if (s.speakWait) Durations.speakSec(s) * 1000L else 0L,
                     )
                 }
                 StepType.PLAYLIST -> {
