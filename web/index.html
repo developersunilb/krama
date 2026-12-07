@@ -1,0 +1,1341 @@
+<title>KRAMA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one phone-width column (max 520px, centred on desktop). Sticky top bar, scrolling content,
+   fixed control library / primary action at the bottom. Palette is KRAMA's: ivory, sage, lavender, terracotta, grey. */
+:root{
+  --bg:#FAF6EE; --surface:#FFFDF8; --surface2:#F2ECDF; --surface3:#E9E1D0;
+  --ink:#34322E; --ink2:#66625B; --line:#E3DCCF;
+  --sage:#5E7A5A; --sage-bg:#E3EBDF; --lav:#6E5F95; --lav-bg:#ECE7F5;
+  --terra:#9C5F43; --terra-bg:#F6E6DC; --rose:#B4615A; --rose-bg:#F5E1DE;
+  --grey:#66625B; --grey-bg:#ECE9E3; --on-accent:#FFFFFF; --shadow:0 1px 2px rgba(52,50,46,.08),0 6px 20px rgba(52,50,46,.06);
+  --display:'Fraunces',Georgia,'Times New Roman',serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1C1B19; --surface:#26251F; --surface2:#2E2C26; --surface3:#3A3832;
+  --ink:#ECE6DA; --ink2:#BDB8AE; --line:#3F3C36;
+  --sage:#A9C2A4; --sage-bg:#2F3A2D; --lav:#C3B6E3; --lav-bg:#353046;
+  --terra:#E2A487; --terra-bg:#443129; --rose:#E29A92; --rose-bg:#45302D;
+  --grey:#BDB8AE; --grey-bg:#34322D; --on-accent:#1E2B1C; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1C1B19; --surface:#26251F; --surface2:#2E2C26; --surface3:#3A3832;
+  --ink:#ECE6DA; --ink2:#BDB8AE; --line:#3F3C36;
+  --sage:#A9C2A4; --sage-bg:#2F3A2D; --lav:#C3B6E3; --lav-bg:#353046;
+  --terra:#E2A487; --terra-bg:#443129; --rose:#E29A92; --rose-bg:#45302D;
+  --grey:#BDB8AE; --grey-bg:#34322D; --on-accent:#1E2B1C; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0;
+  -webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px;border-radius:8px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance}
+.app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative}
+.nosel{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 0 8px;min-height:60px}
+.bar .grow{flex:1;min-width:0}
+.brand{font-size:24px;letter-spacing:.22em}
+.sub{font-size:12px;color:var(--ink2);margin:0}
+.title{font-size:20px}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.iconbtn:hover{background:var(--surface2)}
+.iconbtn[disabled]{opacity:.35;cursor:default}
+.tbtn{height:40px;padding:0 14px;border-radius:20px;font-weight:600;color:var(--sage)}
+.tbtn:hover{background:var(--surface2)}
+.tbtn[disabled]{opacity:.4;cursor:default}
+
+/* buttons */
+.btn{height:48px;padding:0 22px;border-radius:24px;background:var(--sage);color:var(--on-accent);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:var(--surface2);color:var(--ink)}
+.btn.danger{background:var(--rose);color:var(--on-accent)}
+.fab{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:50%;transform:translateX(-50%);box-shadow:var(--shadow);height:52px;z-index:15}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--surface2);color:var(--ink2);font-size:12px;font-weight:500}
+.pillbtn{padding:8px 14px;border-radius:99px;background:var(--surface2);font-size:13px;font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.pillbtn[aria-pressed="true"]{background:var(--sage);color:var(--on-accent)}
+
+/* home */
+.search{width:100%;height:46px;border-radius:23px;border:1px solid var(--line);background:var(--surface);padding:0 18px;margin:4px 0 12px}
+.list{display:flex;flex-direction:column;gap:12px;padding-bottom:110px}
+.seq{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:14px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow)}
+.seq .tile{width:56px;height:56px;border-radius:18px;background:var(--sage-bg);display:grid;place-items:center;font-size:28px;flex:none}
+.seq .body{flex:1;min-width:0;text-align:left}
+.seq h3{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seq p{margin:2px 0 6px;font-size:13px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.seq .chips{display:flex;gap:6px;flex-wrap:wrap}
+.seq .used{font-size:11px;color:var(--ink2);margin-top:4px}
+.seq .side{display:flex;flex-direction:column;align-items:center;gap:2px}
+.play{width:52px;height:52px;border-radius:50%;background:var(--sage);color:var(--on-accent);display:grid;place-items:center}
+.play svg{fill:currentColor;stroke:none;width:22px;height:22px}
+.minis{display:flex}
+.minis .iconbtn{width:40px;height:36px;border-radius:12px;color:var(--ink2)}
+.banner{display:flex;align-items:center;gap:10px;background:var(--sage-bg);border-radius:22px;padding:12px 8px 12px 16px;margin:4px 0 8px;text-align:left;width:100%}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--sage);flex:none}
+.dot.paused{background:var(--terra)}
+.banner .t{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner .s{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;padding:48px 16px;color:var(--ink2)}
+.empty h2{color:var(--ink);font-size:24px;margin:16px 0 6px}
+
+/* builder */
+.head{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:12px;display:flex;gap:12px;align-items:flex-start}
+.head .tile{width:64px;height:64px;border-radius:20px;background:var(--sage-bg);display:grid;place-items:center;font-size:32px;flex:none}
+.head input,.head textarea{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:6px 2px;outline:none;border-radius:0}
+.head input:focus,.head textarea:focus{border-bottom-color:var(--sage)}
+.head input{font-family:var(--display);font-size:20px}
+.head textarea{resize:none;font-size:14px;margin-top:4px}
+.anchor{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:13px;font-weight:600}
+.anchor i{width:12px;height:12px;border-radius:50%;display:block}
+.anchor span{padding:4px 12px;border-radius:99px}
+.anchor.start{color:var(--sage)}.anchor.start i{background:var(--sage)}.anchor.start span{background:var(--sage-bg)}
+.anchor.end{color:var(--terra)}.anchor.end i{background:var(--terra)}.anchor.end span{background:var(--terra-bg)}
+.ws{padding-bottom:190px;touch-action:pan-y}
+.row{display:flex;padding:4px 0}
+.rails{display:flex;flex:none}
+.rails b{width:18px;display:block;position:relative}
+.rails b::after{content:"";position:absolute;left:7px;top:0;bottom:0;width:3px;border-radius:3px;background:var(--lav);opacity:.35}
+.card{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 4px 10px 6px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);text-align:left;touch-action:pan-y}
+.card.group{background:var(--lav-bg);border-color:transparent;border-bottom-left-radius:8px;border-bottom-right-radius:8px;box-shadow:none}
+.card.fresh{outline:2px solid var(--sage);outline-offset:-2px}
+.row.dim{opacity:.35}
+.grip{touch-action:none;width:28px;height:44px;margin-left:-4px;flex:none;color:var(--ink2);opacity:.6;display:grid;place-items:center}
+.grip svg{width:14px;height:22px;fill:currentColor;stroke:none}
+.ticon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none}
+.ticon.sage{background:var(--sage-bg);color:var(--sage)}.ticon.terra{background:var(--terra-bg);color:var(--terra)}
+.ticon.lav{background:var(--lav-bg);color:var(--lav)}.ticon.grey{background:var(--grey-bg);color:var(--grey)}.ticon.rose{background:var(--rose-bg);color:var(--rose)}
+.card.group .ticon{background:var(--surface)}
+.meta{flex:1;min-width:0}
+.meta .t{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+.meta .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:var(--lav);color:var(--on-accent);border-radius:99px;font-size:12px;padding:1px 8px;flex:none}
+.meta .s{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gend{display:flex}
+.gend button{flex:1;display:flex;gap:8px;align-items:center;padding:9px 12px;margin:2px 0;border-radius:8px 8px 20px 20px;background:var(--lav-bg);color:var(--lav);font-size:13px;font-weight:600}
+.gend small{margin-left:auto;font-weight:400;opacity:.75}
+.dropline{display:flex;align-items:center;gap:0;height:12px;pointer-events:none}
+.dropline::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--sage);flex:none}
+.dropline::after{content:"";flex:1;height:3px;border-radius:3px;background:var(--sage)}
+.dropline.bad::before,.dropline.bad::after{background:var(--rose)}
+.placeholder{margin:8px 0;border:1.5px dashed var(--line);border-radius:20px;background:var(--surface2);padding:30px 16px;text-align:center;color:var(--ink2)}
+.lib{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);z-index:15;background:var(--surface2);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.08);padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
+.lib .cap{font-size:12px;color:var(--ink2);padding:0 20px 8px}
+.libscroll{display:flex;gap:8px;overflow-x:auto;padding:0 14px 2px;scrollbar-width:none;touch-action:pan-x}
+.libscroll::-webkit-scrollbar{display:none}
+.libitem{flex:none;min-width:76px;padding:10px;border-radius:18px;background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:500;touch-action:pan-x}
+.ghost{position:fixed;z-index:60;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface);box-shadow:0 12px 30px rgba(0,0,0,.25);border:2px solid var(--sage);font-weight:600;font-size:14px;transform:translate(-40px,-34px)}
+.ghost .ticon{width:34px;height:34px}
+
+/* sheet, modal, toast */
+.scrim{position:fixed;inset:0;background:rgba(20,18,14,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(100%,520px);max-height:88dvh;overflow-y:auto;background:var(--surface);border-radius:28px 28px 0 0;padding:8px max(20px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 20px)}
+.sheet .handle{width:40px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 12px}
+.sheet .hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sheet .hd h2{font-size:22px}.sheet .hd p{margin:0;font-size:13px;color:var(--ink2)}
+.sheet .hd .grow{flex:1;min-width:0}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin:18px 0 8px;font-weight:600}
+.field{width:100%;height:46px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 14px}
+.srow{display:flex;align-items:center;gap:12px;min-height:46px;width:100%;text-align:left}
+.srow .grow{flex:1;min-width:0}
+.srow small{display:block;color:var(--ink2);font-size:12px}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--surface3);position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--sage)}
+.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.dur{display:flex;gap:10px}
+.dur label{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--ink2)}
+.dur input{width:100%;height:54px;text-align:center;font-family:var(--display);font-size:24px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.step{display:flex;align-items:center;gap:10px;min-height:48px}
+.step .grow{flex:1}
+.step .v{min-width:56px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.step button{width:40px;height:40px;border-radius:50%;background:var(--surface2);font-size:20px}
+.step button[disabled]{opacity:.35}
+input[type=range]{width:100%;accent-color:var(--sage)}
+.alarm{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:6px 14px;margin-top:12px}
+.alarm .tile2{width:40px;height:40px;border-radius:14px;background:var(--terra-bg);color:var(--terra);display:grid;place-items:center;flex:none}
+.alarm .srow b{font-weight:600}.alarmbody{padding:4px 0 10px}
+#atime{width:100%;height:60px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font-family:var(--display);font-size:32px;text-align:center;margin-bottom:12px}
+.days{display:flex;gap:6px}.days button{flex:1;height:48px;border-radius:14px;background:var(--surface2);font-weight:600;display:flex;align-items:center;justify-content:center}
+.days button span{display:none}.days button[aria-pressed="true"]{background:var(--sage);color:var(--on-accent)}
+.trk .n{width:22px;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums;text-align:center}
+.trk .iconbtn{width:36px;height:36px}
+.sfoot{display:flex;justify-content:space-between;margin-top:18px;padding-top:8px;border-top:1px solid var(--line)}
+.sfoot button{padding:10px 14px;border-radius:12px;font-weight:600}
+.menuitem{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;font-weight:500;border-bottom:1px solid var(--line);text-align:left}
+.menuitem:last-child{border-bottom:0}
+.menuitem.danger{color:var(--rose)}
+.modal{background:var(--surface);border-radius:24px;padding:22px;width:min(88%,380px);align-self:center;box-shadow:var(--shadow)}
+.modal h2{font-size:21px;margin-bottom:6px}.modal p{margin:0 0 18px;color:var(--ink2)}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emojis button{aspect-ratio:1;border-radius:14px;background:var(--surface2);font-size:26px}
+.emojis button[aria-pressed="true"]{background:var(--sage-bg);outline:2px solid var(--sage)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;z-index:80;max-width:90%;text-align:center}
+
+/* player */
+.pl{display:flex;flex-direction:column;align-items:center;text-align:center;padding-bottom:28px}
+.pl .top{display:flex;width:100%;align-items:center;justify-content:space-between;padding-top:6px}
+.status{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;background:var(--sage-bg);color:var(--sage)}
+.status.paused{background:var(--terra-bg);color:var(--terra)}
+.status i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.pl h2{font-size:24px;margin:10px 0 8px}
+.rounds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+.rounds span{background:var(--lav-bg);color:var(--lav);border-radius:99px;font-size:12px;font-weight:600;padding:4px 10px}
+.ring{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:18px 0 6px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}
+.ring .trk{stroke:var(--surface3)}.ring .val{stroke:var(--sage);stroke-linecap:round}
+.ring.paused .val{opacity:.45}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px;gap:2px}
+.ring .glyph{color:var(--sage)}
+.ring .what{font-weight:600}
+.time{font-family:var(--display);font-weight:400;font-size:clamp(46px,16vw,66px);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ring .sm{font-size:13px;color:var(--ink2)}
+.notice{color:var(--rose);font-size:14px;margin:6px 0}
+.next{color:var(--ink2);font-size:14px;margin:14px 0 10px}
+.prog{width:80%;height:6px;border-radius:3px;background:var(--surface3);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--sage);border-radius:3px}
+.prog+small{margin-top:6px;color:var(--ink2);font-size:12px}
+.ctrls{display:flex;gap:28px;align-items:flex-start;margin-top:34px}
+.ctrls div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.cb{width:60px;height:60px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;background:var(--surface)}
+.cb.main{width:84px;height:84px;background:var(--sage);border-color:var(--sage);color:var(--on-accent)}
+.cb.stop{color:var(--rose)}
+.cb svg{fill:currentColor;stroke:none;width:28px;height:28px}
+.cb[disabled]{opacity:.35}
+.done{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:15vh;gap:6px}
+.done .o{width:128px;height:128px;border-radius:50%;background:var(--sage-bg);display:grid;place-items:center;color:var(--sage);margin-bottom:18px}
+.done .o svg{width:56px;height:56px}
+.done h2{font-size:28px}.done p{color:var(--ink2);margin:0 0 22px}
+
+/* settings */
+.grp{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin:20px 8px 8px;font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px}
+.seg{display:flex;background:var(--surface2);border-radius:14px;padding:3px;margin-top:8px}
+.seg button{flex:1;height:38px;border-radius:11px;font-weight:500;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow);font-weight:600}
+textarea.code{width:100%;min-height:120px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;margin-top:8px}
+.note{font-size:13px;color:var(--ink2);margin:6px 0 0}
+.priv li{margin:10px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app" id="app"></div>
+<div id="layer"></div>
+
+<script>
+"use strict";
+/* ============================================================================
+   KRAMA web. Same model as the Android core: steps -> expanded plan -> a stateless
+   engine driven by absolute time. The coordinator below is the only authority on
+   "what is running"; the UI only reads it.
+   ========================================================================== */
+
+// ---------- constants & small helpers ----------
+const LIM = {maxDur:86399, maxBellRep:21, maxBellInt:600, maxRepeat:99, maxAudioRep:99, maxVib:5000, maxDepth:3, maxPlan:20000};
+const BELLS = {SINGING_BOWL:'Singing bowl', TEMPLE_BELL:'Temple bell', TINGSHA:'Tingsha', SOFT_CHIME:'Soft chime', GONG:'Deep gong'};
+const DEF_TITLE = {COUNTDOWN:'Countdown', BELL:'Bell', PLAY_AUDIO:'Play audio', PLAYLIST:'Playlist', SPEAK:'Speak text', WAIT:'Wait', REPEAT:'Repeat', COUNT_UP:'Count up', VIBRATION:'Vibrate', STOP_AUDIO:'Stop audio', STOP:'End sequence'};
+const LIBRARY = ['COUNTDOWN','BELL','REPEAT','WAIT','PLAY_AUDIO','PLAYLIST','SPEAK','COUNT_UP','VIBRATION','STOP_AUDIO','STOP'];
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+
+const mem = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return mem[k] ?? null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ mem[k] = v; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){ delete mem[k]; } },
+};
+
+// ---------- icons (stroke icons, 24 grid) ----------
+const P = {
+  COUNTDOWN:'<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+  BELL:'<path d="M6 17h12l-1.5-2v-5a4.5 4.5 0 0 0-9 0v5L6 17zM10 20a2 2 0 0 0 4 0"/>',
+  PLAY_AUDIO:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  PLAYLIST:'<path d="M4 6h11M4 11h11M4 16h6M18 17V7l3 1"/><circle cx="16" cy="17" r="2"/>',
+  WAIT:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  REPEAT:'<path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/>',
+  COUNT_UP:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 2.5h5"/>',
+  VIBRATION:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 8v8M20 8v8"/>',
+  STOP_AUDIO:'<path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/>',
+  STOP:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  SPEAK:'<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+  alarm:'<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M4 5l3-2M20 5l-3-2"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', down:'<path d="M5 9l7 7 7-7"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  more:'<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>', undo:'<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  up:'<path d="M5 15l7-7 7 7"/>', dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', skip:'<path d="M5 5l9 7-9 7zM18 5v14"/>',
+  lotus:'<path d="M12 20c-4 0-8-3-9-8 4 0 7 1.5 9 4 2-2.500 5-4 9-4-1 5-5 8-9 8zM12 16c-2.500-2-2.500-8 0-12 2.500 4 2.500 10 0 12z"/>',
+  cairn:'<ellipse cx="12" cy="18" rx="8" ry="3"/><ellipse cx="12" cy="12" rx="5.500" ry="2.500"/><ellipse cx="12" cy="7" rx="3" ry="2"/>',
+};
+const ico = (n, cls='i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]||''}</svg>`;
+const SOLID = {
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.200"/><rect x="14" y="5" width="4" height="14" rx="1.200"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.500"/></svg>',
+  grip:'<svg viewBox="0 0 14 22" aria-hidden="true"><circle cx="4" cy="4" r="1.600"/><circle cx="10" cy="4" r="1.600"/><circle cx="4" cy="11" r="1.600"/><circle cx="10" cy="11" r="1.600"/><circle cx="4" cy="18" r="1.600"/><circle cx="10" cy="18" r="1.600"/></svg>',
+};
+const TONE = {COUNTDOWN:'sage', WAIT:'sage', COUNT_UP:'sage', BELL:'terra', VIBRATION:'terra', PLAY_AUDIO:'lav', PLAYLIST:'lav', SPEAK:'terra', REPEAT:'lav', STOP_AUDIO:'grey', STOP:'rose'};
+const tile = (type, extra='') => `<span class="ticon ${TONE[type]} ${extra}">${ico(type)}</span>`;
+
+// ---------- settings & storage ----------
+const S = Object.assign({theme:'system', defaultBell:'SINGING_BOWL', defaultVolume:0.8, haptics:true, keepScreenOn:true, confirmStop:true},
+  (() => { try { return JSON.parse(store.get('krama.settings') || '{}'); } catch(e){ return {}; } })());
+const saveSettings = () => store.set('krama.settings', JSON.stringify(S));
+function applyTheme(){
+  const r = document.documentElement;
+  if (S.theme === 'system') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.theme);
+}
+
+// ---------- durations ----------
+const Dur = {
+  human(t){ t=Math.max(0,Math.round(t)); const h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60;
+    if(h&&m) return `${h} h ${m} min`; if(h) return `${h} h`; if(m&&s) return `${m} min ${s} s`; if(m) return `${m} min`; return `${s} s`; },
+  clock(t){ t=Math.max(0,Math.round(t)); const h=Math.floor(t/3600), m=Math.floor(t%3600/60), s=t%60;
+    const p=n=>String(n).padStart(2,'0'); return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`; },
+  estimate(steps){ let t=0; for(const s of steps){ t+=Dur.one(s); if(s.type==='STOP') break; } return t; },
+  one(s){ switch(s.type){
+    case 'COUNTDOWN': case 'WAIT': case 'COUNT_UP': return s.durationSec;
+    case 'BELL': return Math.max(0,s.repetitions-1)*s.intervalSec;
+    case 'PLAY_AUDIO': return s.waitForAudio ? Dur.audioLen(s) : 0;
+    case 'PLAYLIST': return Dur.playlist(s);
+    case 'SPEAK': return s.speakWait ? Dur.speak(s) : 0;
+    case 'REPEAT': return Dur.estimate(s.children)*s.repeatCount;
+    default: return 0; } },
+  // play length of one audio step: known file length x repeats, capped by the optional limit
+  audioLen(s){ const len=s.audioDurSec>0 ? s.audioDurSec*s.audioRepeat : 0; return s.durationSec>0 ? (len>0 ? Math.min(len,s.durationSec) : s.durationSec) : len; },
+  speak(s){ const w=s.text.trim().split(/\s+/).filter(Boolean).length; return w ? Math.ceil(w/(2.4*s.rate))+1 : 0; },   // rough: about 2.4 words a second
+  playlist(s){ const n=s.tracks.length; if(!n) return 0; const sum=s.tracks.reduce((a,t)=>a+t.dur,0); return sum*s.loops + Math.max(0,n*s.loops-1)*s.gapSec; },
+  open(s){ return (s.type==='COUNT_UP' && s.durationSec===0) || (s.type==='PLAY_AUDIO' && s.waitForAudio && Dur.audioLen(s)===0) || (s.type==='PLAYLIST' && s.tracks.some(t=>t.dur===0)); },
+};
+
+// ---------- step model ----------
+function sanitize(s){
+  return {...s,
+    durationSec: clamp(Math.round(+s.durationSec||0),0,LIM.maxDur),
+    repetitions: clamp(Math.round(+s.repetitions||1),1,LIM.maxBellRep),
+    intervalSec: clamp(Math.round(+s.intervalSec||1),1,LIM.maxBellInt),
+    volume: Number.isFinite(+s.volume) ? clamp(+s.volume,0,1) : 0.8,
+    audioRepeat: clamp(Math.round(+s.audioRepeat||1),1,LIM.maxAudioRep),
+    audioDurSec: clamp(Math.round(+s.audioDurSec||0),0,86399),
+    loops: clamp(Math.round(+s.loops||1),1,LIM.maxRepeat),
+    gapSec: clamp(Math.round(+s.gapSec||0),0,60),
+    shuffle: !!s.shuffle,
+    text: String(s.text||'').slice(0,600), speakWait: s.speakWait!==false, rate: clamp(+s.rate||1,0.5,1.8),
+    tracks: Array.isArray(s.tracks) ? s.tracks.slice(0,100).map(t=>({id:String(t.id||uid()),name:String(t.name||'Track').slice(0,120),audioId:String(t.audioId||''),dur:clamp(Math.round(+t.dur||0),0,86399)})) : [],
+    repeatCount: clamp(Math.round(+s.repeatCount||1),1,LIM.maxRepeat),
+    vibrationMs: clamp(Math.round(+s.vibrationMs||400),50,LIM.maxVib),
+    label: String(s.label||'').slice(0,60),
+    bellSound: BELLS[s.bellSound] ? s.bellSound : 'SINGING_BOWL',
+    children: s.type==='REPEAT' ? (s.children||[]).map(sanitize) : [],
+  };
+}
+function mk(type, o={}){
+  const base = {id:uid(), type, label:'', durationSec:0, bellSound:S.defaultBell, repetitions:1, intervalSec:5, volume:S.defaultVolume,
+    endBell:false, endVibrate:false, audioId:'', audioName:'', audioRepeat:1, audioDurSec:0, waitForAudio:true, repeatCount:3, vibrationMs:400, children:[],
+    tracks:[], shuffle:false, loops:1, gapSec:0, text:'', speakWait:true, rate:1};
+  const per = {COUNTDOWN:{durationSec:300}, WAIT:{durationSec:10}, COUNT_UP:{durationSec:0}}[type] || {};
+  return {...base, ...per, ...o};
+}
+const titleOf = s => s.label || DEF_TITLE[s.type];
+function summaryOf(s){
+  switch(s.type){
+    case 'COUNTDOWN': case 'WAIT': return Dur.human(s.durationSec) + (s.type==='COUNTDOWN' && s.endBell ? ' · bell at end' : '') + (s.type==='COUNTDOWN' && s.endVibrate ? ' · vibrate' : '');
+    case 'COUNT_UP': return s.durationSec>0 ? 'Up to '+Dur.human(s.durationSec) : 'Until you tap Done';
+    case 'BELL': return BELLS[s.bellSound] + (s.repetitions>1 ? ` · ${s.repetitions}× every ${s.intervalSec}s` : '');
+    case 'SPEAK': return s.text.trim() ? '“'+s.text.trim().slice(0,60)+(s.text.trim().length>60?'…':'')+'”'+(s.speakWait?'':' · in background') : 'Add the text to read';
+    case 'PLAYLIST': return s.tracks.length ? `${s.tracks.length} track${s.tracks.length===1?'':'s'} · ${Dur.human(Dur.playlist(s))}${s.shuffle?' · shuffled':''}${s.loops>1?` · ${s.loops}×`:''}` : 'Add audio files';
+    case 'PLAY_AUDIO': return (s.audioName || 'Choose a file') + (s.audioDurSec>0 ? ' · '+Dur.clock(s.audioDurSec) : '') + (s.audioRepeat>1 ? ` · ${s.audioRepeat}×` : '') + (s.durationSec>0 ? ` · max ${Dur.human(s.durationSec)}` : '') + (!s.waitForAudio ? ' · in background' : '');
+    case 'REPEAT': return `${s.repeatCount} rounds · ${s.children.length} step${s.children.length===1?'':'s'}`;
+    case 'VIBRATION': return s.vibrationMs + ' ms';
+    case 'STOP_AUDIO': return 'Stops any playing audio';
+    case 'STOP': return 'Nothing after this runs';
+  } return '';
+}
+const DESCR = {COUNTDOWN:'Count down a set time', BELL:'Ring a calming bell', PLAY_AUDIO:'Play a file from this device', PLAYLIST:'Play several files in order', SPEAK:'Read text aloud with the device voice', WAIT:'A quiet pause between steps', REPEAT:'Repeat a group of steps', COUNT_UP:'Track elapsed time', VIBRATION:'A gentle buzz', STOP_AUDIO:'Silence playing audio', STOP:'Finish the sequence here'};
+const NAME = {COUNTDOWN:'Countdown', BELL:'Bell', PLAY_AUDIO:'Play audio', PLAYLIST:'Playlist', SPEAK:'Text', WAIT:'Wait', REPEAT:'Repeat', COUNT_UP:'Count up', VIBRATION:'Vibrate', STOP_AUDIO:'Stop audio', STOP:'End'};
+
+// ---------- step tree (immutable operations used by the builder) ----------
+const Tree = {
+  all(steps){ const out=[]; (function w(l){ for(const s of l){ out.push(s); w(s.children); } })(steps); return out; },
+  find(steps,id){ return Tree.all(steps).find(s=>s.id===id) || null; },
+  parentOf(steps,id){ const p = Tree.all(steps).find(s=>s.children.some(c=>c.id===id)); return p ? p.id : null; },
+  containerDepth(steps,pid){ let d=0, c=pid; while(c){ d++; c=Tree.parentOf(steps,c); } return d; },
+  height(s){ return s.type!=='REPEAT' ? 0 : 1 + Math.max(0,...s.children.map(Tree.height)); },
+  inSubtree(root,id){ return root.id===id || root.children.some(c=>Tree.inSubtree(c,id)); },
+  canPlace(steps,step,slot){
+    if(slot.parent){ const p=Tree.find(steps,slot.parent); if(!p||p.type!=='REPEAT') return false; if(Tree.inSubtree(step,slot.parent)) return false; }
+    return Tree.containerDepth(steps,slot.parent) + Tree.height(step) <= LIM.maxDepth;
+  },
+  insert(steps,slot,step){
+    if(!slot.parent){ const a=steps.slice(); a.splice(clamp(slot.index,0,a.length),0,step); return a; }
+    return steps.map(s => s.id===slot.parent ? {...s, children:(()=>{ const a=s.children.slice(); a.splice(clamp(slot.index,0,a.length),0,step); return a; })()}
+      : (s.children.length ? {...s, children:Tree.insert(s.children,slot,step)} : s));
+  },
+  remove(steps,id){ return steps.filter(s=>s.id!==id).map(s => s.children.length ? {...s, children:Tree.remove(s.children,id)} : s); },
+  update(steps,id,fn){ return steps.map(s => s.id===id ? fn(s) : (s.children.length ? {...s, children:Tree.update(s.children,id,fn)} : s)); },
+  indexIn(steps,id){ const p=Tree.parentOf(steps,id); const sib = p ? Tree.find(steps,p).children : steps; return sib.findIndex(s=>s.id===id); },
+  move(steps,id,target){
+    const step=Tree.find(steps,id); if(!step || !Tree.canPlace(steps,step,target)) return null;
+    const fp=Tree.parentOf(steps,id), fi=Tree.indexIn(steps,id); let idx=target.index;
+    if(fp===target.parent && fi<target.index) idx--;
+    if(fp===target.parent && fi===idx) return steps;
+    return Tree.insert(Tree.remove(steps,id),{parent:target.parent,index:idx},step);
+  },
+  nudge(steps,id,d){
+    const p=Tree.parentOf(steps,id), from=Tree.indexIn(steps,id); if(from<0) return steps;
+    const sib = p ? Tree.find(steps,p).children : steps; const to=clamp(from+d,0,sib.length-1); if(to===from) return steps;
+    return Tree.insert(Tree.remove(steps,id),{parent:p,index:to},sib[from]);
+  },
+  clone(s){ return {...s, id:uid(), children:s.children.map(Tree.clone)}; },
+  duplicate(steps,id){ const s=Tree.find(steps,id); if(!s) return [steps,null]; const c=Tree.clone(s);
+    return [Tree.insert(steps,{parent:Tree.parentOf(steps,id),index:Tree.indexIn(steps,id)+1},c), c.id]; },
+  subtree(steps,id){ const r=Tree.find(steps,id); return new Set(r ? Tree.all([r]).map(s=>s.id) : []); },
+  rows(steps){ const out=[]; (function w(l,d,p){ l.forEach((s,i)=>{ out.push({kind:'step',step:s,depth:d,parent:p,index:i,count:l.length});
+      if(s.type==='REPEAT'){ w(s.children,d+1,s.id); out.push({kind:'end',group:s,depth:d+1}); } }); })(steps,0,null); return out; },
+};
+
+// ---------- execution plan ----------
+function planOf(steps){
+  const out=[]; expand(steps.map(sanitize),[],out); return out;
+}
+function expand(steps,rounds,out){
+  for(const s of steps){
+    if(out.length>LIM.maxPlan) throw new Error(`This sequence expands to more than ${LIM.maxPlan} steps. Reduce repeat counts.`);
+    const title=titleOf(s);
+    const inst=(fx,extra)=>({step:s,title,subtitle:'',display:'INSTANT',durationMs:0,startEffects:fx,endEffects:[],rounds,...extra});
+    switch(s.type){
+      case 'REPEAT':
+        for(let r=1;r<=s.repeatCount;r++){ if(expand(s.children,[...rounds,{label:title,round:r,of:s.repeatCount}],out)) return true; }
+        break;
+      case 'BELL':
+        for(let r=1;r<=s.repetitions;r++) out.push({step:s,title,subtitle:s.repetitions>1?`Strike ${r} of ${s.repetitions}`:BELLS[s.bellSound],display:'BELL',
+          durationMs:r<s.repetitions?s.intervalSec*1000:0,startEffects:[{t:'bell',sound:s.bellSound,volume:s.volume}],endEffects:[],rounds});
+        break;
+      case 'COUNTDOWN': case 'WAIT':
+        out.push({step:s,title,subtitle:Dur.human(s.durationSec),display:'COUNTDOWN',durationMs:s.durationSec*1000,startEffects:[],endEffects:s.type==='COUNTDOWN'?endFx(s):[],rounds});
+        break;
+      case 'COUNT_UP':
+        out.push({step:s,title,subtitle:s.durationSec>0?'Target '+Dur.human(s.durationSec):'Tap Done when you are finished',display:'COUNT_UP',
+          durationMs:s.durationSec>0?s.durationSec*1000:null,startEffects:[],endEffects:endFx(s),rounds});
+        break;
+      case 'PLAY_AUDIO': {
+        const maxMs=s.durationSec>0?s.durationSec*1000:null, blocking=s.waitForAudio;
+        out.push({step:s,title,subtitle:s.audioName||'No file selected',display:blocking?'AUDIO':'INSTANT',durationMs:blocking?maxMs:0,
+          startEffects:[{t:'audio',audioId:s.audioId,name:s.audioName,volume:s.volume,repeat:s.audioRepeat,maxMs,blocking}],
+          endEffects:blocking&&maxMs!=null?[{t:'stopAudio'}]:[],rounds,estMs:blocking?Dur.audioLen(s)*1000:0});
+        break; }
+      case 'PLAYLIST': {
+        const n=s.tracks.length; let k=0;
+        for(let l=1;l<=s.loops;l++){
+          const order=s.shuffle ? shuffled(s.tracks,s.id+':'+l) : s.tracks;
+          for(const t of order){
+            if(out.length>LIM.maxPlan) throw new Error(`This sequence expands to more than ${LIM.maxPlan} steps. Reduce repeat counts.`);
+            k++;
+            if(s.gapSec>0 && k>1) out.push({step:s,title,subtitle:'Next track soon',display:'COUNTDOWN',durationMs:s.gapSec*1000,startEffects:[],endEffects:[],rounds});
+            out.push({step:s,title:t.name,subtitle:`${title} · track ${(k-1)%n+1} of ${n}`+(s.loops>1?` · round ${l} of ${s.loops}`:''),display:'AUDIO',durationMs:null,
+              startEffects:[{t:'audio',audioId:t.audioId,name:t.name,volume:s.volume,repeat:1,maxMs:null,blocking:true}],endEffects:[],rounds,estMs:t.dur*1000});
+          }
+        }
+        break; }
+      case 'SPEAK': {
+        const blocking=s.speakWait, fx=[{t:'speak',text:s.text,volume:s.volume,rate:s.rate,blocking}];
+        if(blocking) out.push({step:s,title,subtitle:s.text.trim().slice(0,80),display:'AUDIO',durationMs:null,startEffects:fx,endEffects:[],rounds,estMs:Dur.speak(s)*1000});
+        else out.push(inst(fx));
+        break; }
+      case 'VIBRATION': out.push(inst([{t:'vibrate',ms:s.vibrationMs}])); break;
+      case 'STOP_AUDIO': out.push(inst([{t:'stopAudio'}])); break;
+      case 'STOP': out.push(inst([],{terminates:true})); return true;
+    }
+  }
+  return false;
+}
+// deterministic shuffle: the same order after a reload, so a restored run stays in step
+function shuffled(arr,seed){ let h=2166136261; for(const c of seed){ h^=c.charCodeAt(0); h=Math.imul(h,16777619)>>>0; }
+  const a=arr.slice(); for(let i=a.length-1;i>0;i--){ h=(Math.imul(h,1664525)+1013904223)>>>0; const j=h%(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function endFx(s){ const a=[]; if(s.endBell) a.push({t:'bell',sound:s.bellSound,volume:s.volume}); if(s.endVibrate) a.push({t:'vibrate',ms:600}); return a; }
+
+// ---------- engine (stateless: plan + state + now) ----------
+const STALE_MS = 5000;
+const Eng = {
+  elapsed(s,now){ return s.status==='RUNNING' ? s.elapsed + Math.max(0,now-s.anchor) : s.elapsed; },
+  active(s){ return s.status==='RUNNING' || s.status==='PAUSED'; },
+  start(plan,seq,now){
+    const st={id:uid(), seqId:seq.id, seqName:seq.name, status:'RUNNING', idx:0, elapsed:0, anchor:now, started:now, notice:null};
+    if(!plan.length) return {state:{...st,status:'COMPLETED'},effects:[]};
+    return Eng.advance(plan,st,now,[...plan[0].startEffects]);
+  },
+  filt(fx,stale){ return stale ? fx.filter(e=>e.t==='stopAudio') : fx; },
+  advance(plan,st,now,effects){
+    let s=st;
+    while(s.status==='RUNNING'){
+      const item=plan[s.idx];
+      if(!item || item.terminates) return Eng.finish(s,effects,'COMPLETED');
+      if(item.durationMs==null) break;
+      const el=Eng.elapsed(s,now);
+      if(el<item.durationMs) break;
+      const over=el-item.durationMs, stale=over>STALE_MS;
+      effects.push(...Eng.filt(item.endEffects,stale));
+      s=Eng.enter(plan,s,s.idx+1,over,now,effects,stale);
+    }
+    return {state:s,effects};
+  },
+  enter(plan,s,idx,carried,now,effects,stale){
+    const n={...s,idx,elapsed:carried,anchor:now,notice:null}; const it=plan[idx];
+    if(it) effects.push(...Eng.filt(it.startEffects,stale)); return n;
+  },
+  finish(s,effects,status){ effects.push({t:'stopAudio'}); return {state:{...s,status,elapsed:0,anchor:0},effects}; },
+  tick(plan,s,now){ return s.status==='RUNNING' ? Eng.advance(plan,s,now,[]) : {state:s,effects:[]}; },
+  pause(s,now){ return s.status!=='RUNNING' ? {state:s,effects:[]} : {state:{...s,status:'PAUSED',elapsed:Eng.elapsed(s,now),anchor:0},effects:[]}; },
+  resume(plan,s,now){ return s.status!=='PAUSED' ? {state:s,effects:[]} : Eng.advance(plan,{...s,status:'RUNNING',anchor:now},now,[]); },
+  stop(s){ return !Eng.active(s) ? {state:s,effects:[]} : {state:{...s,status:'STOPPED',elapsed:0,anchor:0},effects:[{t:'stopAudio'},{t:'stopVibration'}]}; },
+  skip(plan,s,now){
+    if(!Eng.active(s)) return {state:s,effects:[]};
+    const it=plan[s.idx]; if(!it) return {state:s,effects:[]};
+    const fx=[]; if(it.display==='AUDIO') fx.push({t:'stopAudio'}); fx.push(...it.endEffects);
+    const wasPaused=s.status==='PAUSED';
+    const entered=Eng.enter(plan,{...s,status:'RUNNING'},s.idx+1,0,now,fx,false);
+    const t=Eng.advance(plan,entered,now,fx);
+    return wasPaused && t.state.status==='RUNNING' ? {state:{...t.state,status:'PAUSED',elapsed:0,anchor:0},effects:t.effects} : t;
+  },
+  audioFinished(plan,s,now,failMsg){
+    if(!Eng.active(s)) return {state:s,effects:[]};
+    const it=plan[s.idx]; if(!it) return {state:s,effects:[]};
+    if(it.display!=='AUDIO') return {state:failMsg?{...s,notice:failMsg}:s,effects:[]};
+    if(s.status==='PAUSED'){ const t=Eng.skip(plan,s,now); return {state:{...t.state,notice:failMsg||null},effects:t.effects}; }
+    const fx=[...it.endEffects]; const entered=Eng.enter(plan,s,s.idx+1,0,now,fx,false); const t=Eng.advance(plan,entered,now,fx);
+    return failMsg ? {state:{...t.state,notice:failMsg},effects:t.effects} : t;
+  },
+  msUntil(plan,s,now){ if(s.status!=='RUNNING') return null; const d=plan[s.idx]?.durationMs; return d==null ? null : Math.max(0,d-Eng.elapsed(s,now)); },
+  view(plan,s,now){
+    const it=plan[s.idx], el=Eng.elapsed(s,now), dur=it?.durationMs, w=p=>p.durationMs||p.estMs||0;
+    const eff = dur!=null ? dur : (it?.estMs>0 ? it.estMs : null), rem=eff!=null ? Math.max(0,eff-el) : null;
+    let total=0; for(const p of plan) total+=w(p);
+    let done=0; for(let i=0;i<Math.min(s.idx,plan.length);i++) done+=w(plan[i]); if(it && w(it)) done+=Math.min(el,w(it));
+    const next=plan.slice(s.idx+1).find(p=>p.display!=='INSTANT');
+    return {status:s.status, seqId:s.seqId, seqName:s.seqName, title:it?.title||'Complete', subtitle:it?.subtitle||'', display:it?.display||'INSTANT', type:it?.step.type||null,
+      remainingSec:rem!=null?Math.ceil(rem/1000):null, elapsedSec:Math.floor(el/1000), itemProgress:eff?clamp(el/eff,0,1):null,
+      overall:s.status==='COMPLETED'?1:(total>0?clamp(done/total,0,1):(plan.length?s.idx/plan.length:1)),
+      rounds:it?.rounds||[], nextTitle:next?.title||null, num:Math.min(s.idx+1,plan.length), count:plan.length, notice:s.notice, canSkip:!!it&&Eng.active(s)};
+  },
+};
+
+// ---------- audio: synthesised bells, user files, vibration ----------
+const BELLDEF = {
+  SINGING_BOWL:{f:220,dur:9,p:[[1,1,4.5],[2.76,.55,3.2],[5.4,.25,2],[8.9,.1,1.2]],strike:.15,beat:1.6},
+  TEMPLE_BELL:{f:392,dur:7,p:[[1,1,3],[2,.6,2.4],[2.4,.4,2],[3,.3,1.4],[4.2,.2,.9],[.5,.35,3.5]],strike:.3,beat:.9},
+  TINGSHA:{f:1318,dur:6,p:[[1,1,2.6],[1.0045,.9,2.6],[2.71,.35,1.4],[5.1,.12,.6]],strike:.2,beat:0},
+  SOFT_CHIME:{f:880,dur:5,p:[[1,1,1.8],[2,.3,1.2],[3,.12,.7],[1.5,.25,1.4]],strike:.05,beat:0},
+  GONG:{f:98,dur:10,p:[[1,1,5],[1.47,.5,4],[2.09,.45,3],[2.56,.3,2.4],[3.43,.2,1.6],[4.9,.12,1]],strike:.4,beat:.5},
+};
+const Aud = {
+  ctx:null, bufs:{}, el:null, token:null, timer:null, keep:null, onFinished:null, onInterrupt:null,
+  unlock(){
+    try {
+      if(!Aud.ctx){ Aud.ctx = new (window.AudioContext||window.webkitAudioContext)(); }
+      if(Aud.ctx.state==='suspended') Aud.ctx.resume();
+    } catch(e){}
+  },
+  buffer(name){
+    if(Aud.bufs[name]) return Aud.bufs[name];
+    const d=BELLDEF[name]||BELLDEF.SINGING_BOWL, sr=22050, n=Math.floor(sr*d.dur), b=Aud.ctx.createBuffer(1,n,sr), y=b.getChannelData(0);
+    let seed=7; const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+    for(const [mul,amp,dec] of d.p){
+      const f=d.f*mul, ph=rnd()*6.2832, ph2=ph*1.3;
+      for(let i=0;i<n;i++){ const t=i/sr; const env=Math.min(t/.004,1)*Math.exp(-t/dec);
+        let tone=Math.sin(6.2832*f*t+ph); if(d.beat) tone=.5*tone+.5*Math.sin(6.2832*(f+d.beat)*t+ph2);
+        y[i]+=amp*tone*env; }
+    }
+    if(d.strike){ for(let i=0;i<sr*.08;i++) y[i]+=(rnd()*2-1)*Math.exp(-(i/sr)/.012)*d.strike; }
+    let mx=0; for(let i=0;i<n;i++) mx=Math.max(mx,Math.abs(y[i]));
+    const fade=Math.floor(sr*.4); for(let i=0;i<n;i++){ y[i]=y[i]/mx*.89*(i>n-fade?(n-i)/fade:1); }
+    return Aud.bufs[name]=b;
+  },
+  bell(name,vol){
+    Aud.unlock(); if(!Aud.ctx) return;
+    try { const src=Aud.ctx.createBufferSource(), g=Aud.ctx.createGain(); src.buffer=Aud.buffer(name); g.gain.value=clamp(vol,0,1);
+      src.connect(g); g.connect(Aud.ctx.destination); src.start(); } catch(e){}
+  },
+  vibrate(ms){ try { if(S.haptics!==false && navigator.vibrate) navigator.vibrate(ms); } catch(e){} },
+  stopVibration(){ try { navigator.vibrate && navigator.vibrate(0); } catch(e){} },
+  // keeps the tab treated as "playing" while a sequence runs, which browsers throttle less
+  keepAlive(on){
+    try {
+      if(on && Aud.ctx && !Aud.keep){ const o=Aud.ctx.createOscillator(), g=Aud.ctx.createGain(); g.gain.value=0.00002; o.frequency.value=30; o.connect(g); g.connect(Aud.ctx.destination); o.start(); Aud.keep=o; }
+      if(!on && Aud.keep){ Aud.keep.stop(); Aud.keep=null; }
+    } catch(e){}
+  },
+  async start(fx,token){
+    Aud.stop(); Aud.token=token;
+    if(!fx.audioId){ return Aud.fail(token,'No audio file selected, skipped'); }
+    const blob = await Files.get(fx.audioId);
+    if(Aud.token!==token) return;
+    if(!blob) return Aud.fail(token,`“${fx.name||'Audio file'}” is not available on this device, skipped`);
+    const url=URL.createObjectURL(blob), el=new Audio(url); Aud.el=el; Aud.url=url;
+    el.volume=clamp(fx.volume,0,1); let plays=0;
+    el.onended=()=>{ plays++; if(plays<fx.repeat){ el.currentTime=0; el.play().catch(()=>{}); } else Aud.done(token,null); };
+    el.onerror=()=>Aud.done(token,`“${fx.name||'Audio file'}” could not be played, skipped`);
+    try { await el.play(); } catch(e){ return Aud.done(token,'Audio could not start. Tap the screen and try again.'); }
+    if(fx.maxMs!=null){ let played=0; Aud.timer=setInterval(()=>{ if(Aud.el && !Aud.el.paused) played+=200; if(played>=fx.maxMs) Aud.done(token,null); },200); }
+  },
+  speak(fx,token){
+    Aud.stop(); Aud.token=token; const ss=window.speechSynthesis;
+    if(!fx.text.trim()) return fx.blocking ? Aud.fail(token,'No text to speak, skipped') : undefined;
+    if(!ss||typeof SpeechSynthesisUtterance==='undefined') return fx.blocking ? Aud.fail(token,'This browser cannot read text aloud, skipped') : undefined;
+    const u=new SpeechSynthesisUtterance(fx.text); u.volume=clamp(fx.volume,0,1); u.rate=clamp(fx.rate||1,.5,1.8); Aud.utter=u;
+    if(fx.blocking){ u.onend=()=>Aud.done(token,null); u.onerror=ev=>{ if(ev.error==='canceled'||ev.error==='interrupted') return; Aud.done(token,'Speech failed, skipped'); }; }
+    try { ss.cancel(); ss.speak(u); } catch(e){ if(fx.blocking) Aud.fail(token,'Speech failed, skipped'); }
+  },
+  preview(text,rate,vol){ try { const ss=window.speechSynthesis; ss.cancel(); const u=new SpeechSynthesisUtterance(text||'Hello'); u.rate=rate; u.volume=vol; ss.speak(u); } catch(e){ toast('This browser cannot read text aloud.'); } },
+  fail(token,msg){ setTimeout(()=>Aud.onFinished&&Aud.onFinished(token,msg),0); },
+  done(token,msg){ if(Aud.token!==token) return; Aud.cleanup(); Aud.token=null; Aud.onFinished&&Aud.onFinished(token,msg); },
+  cleanup(){ try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} clearInterval(Aud.timer); Aud.timer=null; if(Aud.el){ try{Aud.el.onended=Aud.el.onerror=null;Aud.el.pause();}catch(e){} Aud.el=null; } if(Aud.url){ URL.revokeObjectURL(Aud.url); Aud.url=null; } },
+  stop(){ Aud.token=null; Aud.cleanup(); },
+  pause(){ if(Aud.el) Aud.el.pause(); try{ speechSynthesis.pause(); }catch(e){} },
+  resume(){ if(Aud.el) Aud.el.play().catch(()=>{}); try{ speechSynthesis.resume(); }catch(e){} },
+};
+
+// reads a file's play length (whole seconds, rounded up); 0 when the browser cannot tell
+function audioLength(blob){
+  return new Promise(res=>{ let done=false; const url=URL.createObjectURL(blob), a=new Audio();
+    const fin=v=>{ if(done) return; done=true; try{ a.removeAttribute('src'); a.load(); }catch(e){} URL.revokeObjectURL(url); res(v); };
+    a.preload='metadata'; a.onloadedmetadata=()=>fin(isFinite(a.duration)&&a.duration>0 ? Math.ceil(a.duration) : 0); a.onerror=()=>fin(0);
+    setTimeout(()=>fin(0),6000); a.src=url; });
+}
+// audio files picked by the user live in IndexedDB on this device only
+const Files = {
+  db:null, memory:{},
+  open(){ return new Promise(res=>{ if(Files.db) return res(Files.db);
+    try{ const r=indexedDB.open('krama',1); r.onupgradeneeded=()=>r.result.createObjectStore('audio'); r.onsuccess=()=>{Files.db=r.result;res(Files.db)}; r.onerror=()=>res(null); }catch(e){res(null)} }); },
+  async put(id,blob){ Files.memory[id]=blob; const db=await Files.open(); if(!db) return;
+    return new Promise(res=>{ try{ const tx=db.transaction('audio','readwrite'); tx.objectStore('audio').put(blob,id); tx.oncomplete=tx.onerror=()=>res(); }catch(e){res()} }); },
+  async get(id){ if(Files.memory[id]) return Files.memory[id]; const db=await Files.open(); if(!db) return null;
+    return new Promise(res=>{ try{ const r=db.transaction('audio').objectStore('audio').get(id); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }catch(e){res(null)} }); },
+  async del(id){ delete Files.memory[id]; const db=await Files.open(); if(!db) return;
+    try{ db.transaction('audio','readwrite').objectStore('audio').delete(id); }catch(e){} },
+};
+
+// ---------- sequences storage ----------
+let seqs = [];
+function loadSeqs(){
+  try { const a=JSON.parse(store.get('krama.seqs')||'null'); if(Array.isArray(a)) return a.map(q=>({...q,steps:(q.steps||[]).map(sanitize)})); } catch(e){}
+  return null;
+}
+const saveSeqs = () => store.set('krama.seqs', JSON.stringify(seqs));
+function seedSeqs(){
+  const now=Date.now();
+  return [
+    {id:uid(), name:'Quick test', icon:'⏳', description:'A 10-second countdown between two bells. Example sequence.', createdAt:now, updatedAt:now, lastUsedAt:null,
+      steps:[mk('BELL',{bellSound:'SOFT_CHIME'}), mk('COUNTDOWN',{durationSec:10}), mk('BELL',{bellSound:'SINGING_BOWL'})]},
+    {id:uid(), name:'Morning sit', icon:'🌅', description:'Three breathing rounds, then quiet sitting. Example sequence.', createdAt:now, updatedAt:now, lastUsedAt:null,
+      steps:[mk('BELL',{bellSound:'SINGING_BOWL',repetitions:3,intervalSec:6}),
+        mk('REPEAT',{label:'Breathing rounds',repeatCount:3,children:[mk('COUNTDOWN',{label:'Breathe',durationSec:60}), mk('WAIT',{label:'Rest',durationSec:15})]}),
+        mk('COUNTDOWN',{label:'Silent sitting',durationSec:600,endBell:true,bellSound:'TEMPLE_BELL'})]},
+  ];
+}
+seqs = loadSeqs();
+if(!seqs){ seqs = seedSeqs(); saveSeqs(); }
+
+// ============================================================================
+// Coordinator: the single authority for execution. Persists every change so a reload
+// resumes at the right position; stop/complete delete the persisted record immediately.
+// ============================================================================
+const X = {exec:null, completed:null, timer:null, wake:null, listeners:new Set()};
+const log = (...a) => { try { console.info('[krama]', ...a); } catch(e){} };
+const emit = () => X.listeners.forEach(f=>f());
+
+function perform(e, execId){
+  try {
+    if(e.t==='bell') Aud.bell(e.sound,e.volume);
+    else if(e.t==='vibrate') Aud.vibrate(e.ms);
+    else if(e.t==='audio') Aud.start(e,execId);
+    else if(e.t==='speak') Aud.speak(e,execId);
+    else if(e.t==='stopAudio') Aud.stop();
+    else if(e.t==='stopVibration') Aud.stopVibration();
+  } catch(err){ log('effect failed',e,err); }
+}
+function persist(){
+  if(!X.exec) return store.del('krama.exec');
+  store.set('krama.exec', JSON.stringify({seq:X.exec.seq, state:X.exec.state}));
+}
+function apply(t){
+  const x=X.exec; if(!x) return;
+  const prev=x.state.status;
+  x.state=t.state;
+  t.effects.forEach(e=>perform(e,t.state.id));
+  const st=t.state.status;
+  if(st==='STOPPED' || st==='COMPLETED'){
+    Aud.cleanup(); if(st==='STOPPED'){ Aud.stopVibration(); }
+    Aud.keepAlive(false);
+    clearTimeout(X.timer); X.timer=null;
+    X.completed = st==='COMPLETED' ? {...Eng.view(x.plan,t.state,Date.now()), status:'COMPLETED'} : null;
+    X.exec=null; persist(); releaseWake();
+    log('status',prev,'->',st,': execution',t.state.id,'cleared; active=none');
+  } else {
+    persist();
+    if(st==='RUNNING') kick(); else { clearTimeout(X.timer); X.timer=null; }
+  }
+  emit();
+}
+function kick(){
+  if(X.timer) return;
+  const x=X.exec; if(!x||x.state.status!=='RUNNING') return;
+  const b=Eng.msUntil(x.plan,x.state,Date.now());
+  X.timer=setTimeout(loopTick, clamp(Math.min(b??250,250),10,250));
+}
+function loopTick(){
+  X.timer=null; const x=X.exec; if(!x) return;
+  apply(Eng.tick(x.plan,x.state,Date.now()));
+  if(X.exec && X.exec.state.status==='RUNNING') kick();
+}
+function command(name, fn){
+  const x=X.exec; if(!x){ log(name,'ignored: no active execution'); return; }
+  const t=fn(x,Date.now()); log(name,x.state.id,x.state.status,'->',t.state.status,'item',t.state.idx);
+  apply(t);
+}
+const Co = {
+  start(seq){
+    log('launch requested for',seq.id,'; active lookup ->',X.exec?X.exec.state.id:'none');
+    if(X.exec) return {busy:true, name:X.exec.state.seqName, id:X.exec.state.seqId};
+    if(!seq.steps.length) return {error:'Add at least one control before starting.'};
+    let plan; try { plan=planOf(seq.steps); } catch(e){ return {error:e.message}; }
+    X.completed=null;
+    const snapshot=JSON.parse(JSON.stringify(seq));
+    const t=Eng.start(plan,snapshot,Date.now());
+    X.exec={seq:snapshot, plan, state:t.state};
+    log('start: execution',t.state.id,'sequence',seq.name,'items',plan.length);
+    apply(t);
+    const q=seqs.find(s=>s.id===seq.id); if(q){ q.lastUsedAt=Date.now(); saveSeqs(); }
+    Aud.keepAlive(true); acquireWake();
+    return {ok:true};
+  },
+  pause(){ command('pause',(x,n)=>{ Aud.pause(); return Eng.pause(x.state,n); }); },
+  resume(){ command('resume',(x,n)=>{ Aud.resume(); return Eng.resume(x.plan,x.state,n); }); },
+  toggle(){ const x=X.exec; if(!x) return; x.state.status==='RUNNING' ? Co.pause() : Co.resume(); },
+  skip(){ command('skip',(x,n)=>Eng.skip(x.plan,x.state,n)); },
+  stop(){ command('stop',(x)=>Eng.stop(x.state)); },
+  dismiss(){ X.completed=null; emit(); },
+  audioFinished(token,msg){ command('audioFinished',(x,n)=> x.state.id!==token ? {state:x.state,effects:[]} : Eng.audioFinished(x.plan,x.state,n,msg)); },
+  restore(){
+    try {
+      const raw=store.get('krama.exec'); if(!raw){ log('restore: no active execution'); return; }
+      const d=JSON.parse(raw);
+      if(!d || !d.state || !Eng.active(d.state)){ store.del('krama.exec'); return; }
+      const plan=planOf(d.seq.steps);
+      X.exec={seq:d.seq,plan,state:d.state};
+      log('restore: resumed execution',d.state.id,d.state.status);
+      apply(Eng.tick(plan,d.state,Date.now()));
+      if(X.exec) acquireWake();
+    } catch(e){ log('restore failed; clearing',e); store.del('krama.exec'); X.exec=null; }
+  },
+};
+Aud.onFinished=(token,msg)=>Co.audioFinished(token,msg);
+
+async function acquireWake(){
+  try { if(S.keepScreenOn && navigator.wakeLock && !X.wake && X.exec && document.visibilityState==='visible'){
+    X.wake=await navigator.wakeLock.request('screen'); X.wake.addEventListener('release',()=>{X.wake=null}); } } catch(e){}
+}
+function releaseWake(){ try { X.wake&&X.wake.release(); } catch(e){} X.wake=null; }
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){ if(X.exec){ clearTimeout(X.timer); X.timer=null; loopTick(); acquireWake(); } paintLive(); }
+});
+
+// ============================================================================
+// UI
+// ============================================================================
+let view='home', draft=null, query='';
+const app = $('#app'), layer = $('#layer');
+const subscribe = f => X.listeners.add(f);
+
+function go(v){
+  view=v; closeLayer(); render(); window.scrollTo(0,0);
+}
+function render(){
+  stopLiveTimer();
+  ({home:renderHome, builder:renderBuilder, player:renderPlayer, settings:renderSettings, privacy:renderPrivacy}[view])();
+  if(view==='player') startLiveTimer();
+  if(view==='home') startLiveTimer();
+}
+let liveTimer=null;
+function startLiveTimer(){ stopLiveTimer(); liveTimer=setInterval(paintLive,view==='player'?200:1000); }
+function stopLiveTimer(){ clearInterval(liveTimer); liveTimer=null; }
+function paintLive(){ if(view==='player') paintPlayer(); else if(view==='home') paintBanner(); }
+subscribe(()=>{
+  if(view==='player'){ if(!X.exec && !X.completed) go('home'); else renderPlayer(); }
+  else if(view==='home') paintBanner();
+});
+
+let toastTimer=null;
+function toast(msg){
+  let t=$('#toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+  t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.hidden=true},3200);
+}
+function closeLayer(){ layer.innerHTML=''; sheetClose=null; }
+let sheetClose=null;
+function openSheet(inner,onClose){
+  layer.innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="handle"></div>${inner}</div></div>`;
+  sheetClose=onClose||null;
+}
+function dismissSheet(){ const f=sheetClose; sheetClose=null; layer.innerHTML=''; if(f) f(); }
+function ask({title,text,ok='OK',cancel='Cancel',danger=false}){
+  return new Promise(res=>{
+    layer.innerHTML=`<div class="scrim" style="align-items:center"><div class="modal" role="alertdialog" aria-modal="true"><h2>${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="acts"><button class="btn ghost" data-ans="0">${esc(cancel)}</button><button class="btn ${danger?'danger':''}" data-ans="1">${esc(ok)}</button></div></div></div>`;
+    layer.onclick=e=>{ const b=e.target.closest('[data-ans]'); if(b){ layer.onclick=null; layer.innerHTML=''; res(b.dataset.ans==='1'); } };
+  });
+}
+
+// ---------- home ----------
+function lastUsed(at){
+  if(!at) return 'Not used yet'; const m=Math.floor((Date.now()-at)/60000);
+  return m<1?'Used just now':m<60?`Used ${m} min ago`:m<1440?`Used ${Math.floor(m/60)} h ago`:m<2880?'Used yesterday':`Used ${Math.floor(m/1440)} days ago`;
+}
+const DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function alarmText(a){ if(!a||!a.on) return ''; const d=a.days||[]; const t = d.length===7?'Every day':d.length===0?'Once':(d.join()==='0,1,2,3,4'?'Mon–Fri':d.join()==='5,6'?'Weekends':d.map(i=>DAYN[i]).join(' ')); return `${a.time} · ${t}`; }
+function durChip(q){ const t=Dur.estimate(q.steps); const open=Tree.all(q.steps).some(Dur.open); return t===0 ? 'Untimed' : '≈ '+Dur.human(t)+(open?' +':''); }
+function renderHome(){
+  app.innerHTML=`
+  <header class="bar"><div class="grow"><h1 class="brand">KRAMA</h1><p class="sub">क्रम · your sequences</p></div>
+    <button class="iconbtn" data-act="settings" aria-label="Settings">${ico('settings')}</button></header>
+  <div id="banner"></div>
+  ${seqs.length?`<input class="search" id="q" type="search" placeholder="Search sequences" aria-label="Search sequences" value="${esc(query)}">`:''}
+  <div class="list" id="list"></div>
+  <button class="btn fab" data-act="new">${ico('plus')} New sequence</button>`;
+  paintList(); paintBanner();
+}
+function paintList(){
+  const l=$('#list'); if(!l) return;
+  const f=seqs.filter(q=>!query || (q.name+' '+q.description).toLowerCase().includes(query.toLowerCase()));
+  if(!seqs.length){ l.innerHTML=`<div class="empty"><svg class="i" viewBox="0 0 24 24" style="width:96px;height:96px;stroke:var(--sage);stroke-width:1.2">${P.cairn}</svg><h2>Create your rhythm</h2><p>Build a sequence of bells, timers and audio for meditation, training, focus or anything you like.</p></div>`; return; }
+  if(!f.length){ l.innerHTML=`<p class="empty">No sequences match “${esc(query)}”.</p>`; return; }
+  const runId = X.exec?.state.seqId;
+  l.innerHTML=f.map(q=>`
+   <article class="seq">
+     <div class="tile" aria-hidden="true">${esc(q.icon)}</div>
+     <button class="body" data-act="edit" data-id="${q.id}" aria-label="Edit ${esc(q.name)}">
+       <h3>${esc(q.name)}</h3>${q.description?`<p>${esc(q.description)}</p>`:''}
+       <div class="chips"><span class="chip">${durChip(q)}</span><span class="chip">${Tree.all(q.steps).length} steps</span>${q.alarm&&q.alarm.on?`<span class="chip" style="background:var(--terra-bg);color:var(--terra)">${ico('alarm').replace('class="i"','class="i" style="width:14px;height:14px"')} ${alarmText(q.alarm)}</span>`:''}</div>
+       <div class="used">${runId===q.id?'Running now':lastUsed(q.lastUsedAt)}</div></button>
+     <div class="side"><button class="play" data-act="play" data-id="${q.id}" aria-label="Start ${esc(q.name)}">${SOLID.play}</button>
+       <div class="minis"><button class="iconbtn" data-act="edit" data-id="${q.id}" aria-label="Edit">${ico('edit')}</button>
+       <button class="iconbtn" data-act="seqmenu" data-id="${q.id}" aria-label="More options">${ico('more')}</button></div></div>
+   </article>`).join('');
+}
+function paintBanner(){
+  const b=$('#banner'); if(!b) return;
+  const x=X.exec; if(!x){ b.innerHTML=''; return; }
+  const v=Eng.view(x.plan,x.state,Date.now()), paused=v.status==='PAUSED';
+  b.innerHTML=`<div class="banner"><span class="dot ${paused?'paused':''}"></span>
+    <button style="flex:1;min-width:0;text-align:left" data-act="player"><div class="t">${paused?'Paused':'Running'} · ${esc(v.seqName)}</div>
+    <div class="s">${esc(v.title)}${v.remainingSec!=null?' · '+Dur.clock(v.remainingSec)+' left':''}</div></button>
+    <button class="tbtn" data-act="player">Open</button>
+    <button class="iconbtn" data-act="stoprun" aria-label="Stop sequence" style="color:var(--ink)"><span style="width:20px;height:20px;display:grid;place-items:center">${SOLID.stop.replace('<svg','<svg width="20" height="20" fill="currentColor"')}</span></button></div>`;
+}
+
+// ---------- launching ----------
+async function launch(id){
+  Aud.unlock();
+  const q=seqs.find(s=>s.id===id); if(!q) return;
+  if(X.exec && X.exec.state.seqId===id){ go('player'); return; }
+  let r=Co.start(q);
+  if(r.busy){
+    const stop=await ask({title:'A sequence is already running', text:`“${r.name}” is running. Only one sequence can run at a time.`, ok:'Stop it and start this', cancel:'Open player'});
+    if(!stop){ go('player'); return; }
+    Co.stop(); r=Co.start(q);
+  }
+  if(r.error){ toast(r.error); return; }
+  if(draft && view==='builder') draft=null;
+  go('player');
+}
+async function stopWithConfirm(){
+  if(S.confirmStop){ const ok=await ask({title:'Stop this sequence?', text:'Timers and audio will end and you will return to your sequences.', ok:'Stop', cancel:'Keep going', danger:true}); if(!ok) return; }
+  Co.stop();
+}
+
+// ---------- player ----------
+function renderPlayer(){
+  const x=X.exec;
+  if(!x && X.completed){
+    const v=X.completed;
+    app.innerHTML=`<div class="done"><div class="o">${ico('lotus')}</div><h2>Sequence complete</h2><p>${esc(v.seqName)}</p>${v.notice?`<p style="color:var(--rose)">${esc(v.notice)}</p>`:''}
+      <button class="btn" data-act="done" style="min-width:200px">Done</button></div>`;
+    return;
+  }
+  if(!x){ go('home'); return; }
+  app.innerHTML=`<div class="pl">
+    <div class="top"><button class="tbtn" data-act="minimise" style="display:flex;align-items:center;gap:4px;padding-left:6px">${ico('down')} Sequences</button><span class="status" id="pstatus"></span></div>
+    <h2 id="pname"></h2><div class="rounds" id="prounds"></div>
+    <div class="ring" id="pring"><svg viewBox="0 0 280 280" aria-hidden="true"><circle class="trk" cx="140" cy="140" r="120"/><circle class="val" id="pval" cx="140" cy="140" r="120" stroke-dasharray="753.98" stroke-dashoffset="0"/></svg>
+      <div class="mid"><span class="glyph" id="pglyph"></span><div class="what" id="pwhat"></div><div class="time" id="ptime" aria-live="off"></div><div class="sm" id="psub"></div></div></div>
+    <div class="notice" id="pnotice"></div><div class="next" id="pnext"></div>
+    <div class="prog"><i id="pbar"></i></div><small id="pcount"></small>
+    <div class="ctrls">
+      <div><button class="cb stop" data-act="stop" aria-label="Stop">${SOLID.stop}</button>Stop</div>
+      <div><button class="cb main" data-act="toggle" id="ptoggle"></button><span id="ptlabel"></span></div>
+      <div><button class="cb" data-act="skip" id="pskip" aria-label="Next">${ico('skip','i')}</button><span id="pskiplabel">Next</span></div>
+    </div></div>`;
+  $('#pname').textContent=x.state.seqName; paintPlayer(true);
+}
+let lastToggle='';
+function paintPlayer(force){
+  const x=X.exec; if(!x||!$('#ptime')) return;
+  const v=Eng.view(x.plan,x.state,Date.now()), paused=v.status==='PAUSED';
+  const st=$('#pstatus'); st.className='status'+(paused?' paused':''); st.innerHTML=`<i></i>${paused?'Paused':'Running'}`;
+  $('#prounds').innerHTML=v.rounds.map(r=>`<span>${esc(r.label)} · ${r.round} of ${r.of}</span>`).join('');
+  $('#pring').className='ring'+(paused?' paused':'');
+  $('#pglyph').innerHTML=v.type?ico(v.type):''; $('#pwhat').textContent=v.title;
+  const countUp=v.display==='COUNT_UP', audioOpen=v.display==='AUDIO'&&v.remainingSec==null;
+  $('#ptime').textContent = countUp||audioOpen ? Dur.clock(v.elapsedSec) : v.remainingSec!=null ? Dur.clock(v.remainingSec) : '–';
+  $('#psub').textContent=v.subtitle;
+  $('#pval').setAttribute('stroke-dashoffset', String(753.98*(v.itemProgress!=null?v.itemProgress:0)));
+  $('#pnotice').textContent=v.notice||'';
+  $('#pnext').textContent=v.nextTitle?'Up next · '+v.nextTitle:'Last step';
+  $('#pbar').style.width=(v.overall*100).toFixed(1)+'%'; $('#pcount').textContent=`Step ${v.num} of ${v.count}`;
+  const key=paused?'r':'p'; if(key!==lastToggle||force){ lastToggle=key;
+    $('#ptoggle').innerHTML=paused?SOLID.play:SOLID.pause; $('#ptoggle').setAttribute('aria-label',paused?'Resume':'Pause'); $('#ptlabel').textContent=paused?'Resume':'Pause'; }
+  $('#pskiplabel').textContent=countUp&&v.remainingSec==null?'Done':'Next'; $('#pskip').disabled=!v.canSkip;
+}
+
+// ---------- builder ----------
+const H = {hist:[], editing:null, snap:null, dirty:false, fresh:null};
+function newDraft(){ return {id:uid(), name:'', icon:'🧘', description:'', steps:[], createdAt:0, lastUsedAt:null}; }
+function openBuilder(id){
+  const q=id?seqs.find(s=>s.id===id):null;
+  draft=q?JSON.parse(JSON.stringify(q)):newDraft(); draft.isNew=!q;
+  H.hist=[]; H.editing=null; H.dirty=false; H.fresh=null; go('builder');
+}
+function commit(steps){
+  if(JSON.stringify(steps)===JSON.stringify(draft.steps)) return;
+  H.hist.push(draft.steps); if(H.hist.length>60) H.hist.shift(); draft.steps=steps; H.dirty=true; paintWorkspace(); paintUndo();
+}
+function paintUndo(){ const u=$('#undo'); if(u) u.disabled=!H.hist.length; }
+function renderBuilder(){
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" data-act="bleave" aria-label="Back">${ico('back')}</button><h2 class="title grow">${draft.isNew?'New sequence':'Edit sequence'}</h2>
+    <button class="iconbtn" id="undo" data-act="undo" aria-label="Undo" ${H.hist.length?'':'disabled'}>${ico('undo')}</button>
+    <button class="tbtn" data-act="try" id="trybtn">Try it</button><button class="tbtn" data-act="bsave" style="font-weight:700">Save</button></header>
+  <div class="head"><button class="tile" data-act="icon" aria-label="Choose icon" id="iconbtn">${esc(draft.icon)}</button>
+    <div style="flex:1;min-width:0"><input id="dname" maxlength="80" placeholder="Name your sequence" aria-label="Sequence name" value="${esc(draft.name)}">
+    <textarea id="ddesc" rows="2" maxlength="300" placeholder="Description (optional)" aria-label="Description">${esc(draft.description)}</textarea></div></div>
+  <div id="alarmbox"></div>
+  <div class="ws" id="ws"></div>
+  <div class="lib" id="lib"><div class="cap">Controls · tap to add, hold and drag to place</div><div class="libscroll nosel">
+    ${LIBRARY.map(t=>`<div class="libitem" data-drag="new" data-type="${t}" role="button" tabindex="0" aria-label="Add ${NAME[t]}">${tile(t)}<span>${NAME[t]}</span></div>`).join('')}</div></div>`;
+  paintAlarm(); paintWorkspace();
+}
+function paintAlarm(){
+  const b=$('#alarmbox'); if(!b) return; const a=draft.alarm||(draft.alarm={on:false,time:'06:30',days:[0,1,2,3,4]});
+  b.innerHTML=`<div class="alarm"><div class="srow" data-alarm="on" role="switch" tabindex="0" aria-checked="${a.on}" style="cursor:pointer"><span class="tile2">${ico('alarm')}</span><span class="grow"><b>Wake-up alarm</b><small>${a.on?alarmText(a):'Start this sequence at a set time'}</small></span><span class="sw" aria-checked="${a.on}"></span></div>${a.on?`<div class="alarmbody"><input type="time" id="atime" value="${a.time}" aria-label="Alarm time"><div class="days">${DAYN.map((n,i)=>`<button data-aday="${i}" aria-pressed="${a.days.includes(i)}">${n[0]}<span>${n}</span></button>`).join('')}</div><p class="note">Alarms ring only in the Android app, even when KRAMA is closed. In this web preview the schedule is saved but nothing will ring.</p></div>`:''}</div>`;
+}
+function rowHTML(r){
+  if(r.kind==='end'){
+    const g=r.group;
+    return `<div class="gend" data-owner="${g.id}" data-parent="${g.id}" data-index="${g.children.length}" data-depth="${r.depth}"><div class="rails">${'<b></b>'.repeat(r.depth-1)}</div>
+      <button data-act="addgroup" data-id="${g.id}">${ico('plus').replace('class="i"','class="i" style="width:18px;height:18px"')} ${g.children.length?'Add to group':'Add steps to repeat'}<small>end of ${esc(titleOf(g).toLowerCase())}</small></button></div>`;
+  }
+  const s=r.step, grp=s.type==='REPEAT';
+  return `<div class="row ${H.fresh===s.id?'':''}" data-owner="${s.id}" data-parent="${r.parent||''}" data-index="${r.index}" data-depth="${r.depth}">
+    <div class="rails">${'<b></b>'.repeat(r.depth)}</div>
+    <div class="card nosel ${grp?'group':''} ${H.fresh===s.id?'fresh':''}" data-drag="step" data-id="${s.id}" data-act="editstep" role="button" tabindex="0" aria-label="Edit ${esc(titleOf(s))}">
+      <span class="grip">${SOLID.grip}</span>${tile(s.type)}
+      <div class="meta"><div class="t"><span>${esc(titleOf(s))}</span>${grp?`<span class="x">× ${s.repeatCount}</span>`:''}</div><div class="s">${esc(summaryOf(s))}</div></div>
+      <button class="iconbtn" data-nodrag data-act="rowmenu" data-id="${s.id}" aria-label="Options for ${esc(titleOf(s))}">${ico('more')}</button></div></div>`;
+}
+function paintWorkspace(){
+  const ws=$('#ws'); if(!ws) return;
+  const rows=Tree.rows(draft.steps);
+  ws.innerHTML=`<div class="anchor start"><i></i><span>Start</span></div>
+    ${rows.length?rows.map(rowHTML).join(''):`<div class="placeholder">Tap a control below, or hold one and drag it here.</div>`}
+    <div class="anchor end" id="endpill"><i></i><span>End · ${Dur.human(Dur.estimate(draft.steps))}${Tree.all(draft.steps).some(Dur.open)?' +':''}</span></div>`;
+  $('#trybtn') && ($('#trybtn').disabled=!draft.steps.length);
+}
+function addStep(type,slot){
+  const step=mk(type,{durationSec:{COUNTDOWN:300,WAIT:10}[type]||0});
+  slot=slot||{parent:null,index:draft.steps.length};
+  if(!Tree.canPlace(draft.steps,step,slot)){ toast('Repeat groups can be nested up to 3 levels.'); return false; }
+  H.fresh=step.id; commit(Tree.insert(draft.steps,slot,step));
+  if(!slot.parent || true) setTimeout(()=>{ const el=document.querySelector(`[data-owner="${step.id}"]`); el&&el.scrollIntoView({block:'center',behavior:'smooth'}); },30);
+  return true;
+}
+async function saveDraft(){
+  const q={id:draft.id,name:(draft.name||'').trim()||'Untitled sequence',icon:draft.icon,description:(draft.description||'').trim(),steps:draft.steps.map(sanitize),
+    createdAt:draft.createdAt||Date.now(),updatedAt:Date.now(),lastUsedAt:draft.lastUsedAt||null,alarm:draft.alarm||{on:false,time:'06:30',days:[0,1,2,3,4]}};
+  const i=seqs.findIndex(s=>s.id===q.id); if(i>=0){ q.lastUsedAt=seqs[i].lastUsedAt; seqs[i]=q; } else seqs.unshift(q);
+  saveSeqs(); H.dirty=false; draft.name=q.name; return q;
+}
+async function leaveBuilder(){
+  if(H.dirty){
+    const save=await ask({title:'Save changes?', text:'You have unsaved changes to this sequence.', ok:'Save', cancel:'Discard'});
+    if(save) await saveDraft();
+  }
+  draft=null; go('home');
+}
+
+// ---------- drag and drop ----------
+const DR={active:false,payload:null,ghost:null,line:null,pt:{x:0,y:0},start:null,timer:null,src:null,raf:0,target:null,suppress:0,pid:null};
+document.addEventListener('pointerdown',e=>{
+  if(view!=='builder'||layer.innerHTML) return;
+  const src=e.target.closest('[data-drag]'); if(!src||e.target.closest('[data-nodrag]')||e.button>0) return;
+  DR.src=src; DR.start={x:e.clientX,y:e.clientY}; DR.pt={...DR.start}; DR.pid=e.pointerType;
+  clearTimeout(DR.timer);
+  if(e.pointerType!=='mouse') DR.timer=setTimeout(()=>beginDrag(), e.target.closest('.grip') ? 60 : 280);
+});
+document.addEventListener('pointermove',e=>{
+  DR.pt={x:e.clientX,y:e.clientY};
+  if(DR.active){ e.preventDefault(); moveGhost(); updateTarget(); return; }
+  if(!DR.src) return;
+  const dist=Math.hypot(e.clientX-DR.start.x,e.clientY-DR.start.y);
+  if(DR.pid==='mouse'){ if(dist>5 && e.buttons===1) beginDrag(); }
+  else if(dist>10){ clearTimeout(DR.timer); DR.timer=null; DR.src=null; }
+},{passive:false});
+document.addEventListener('touchmove',e=>{ if(!DR.active) return; e.preventDefault(); const t=e.touches[0]; if(t){ DR.pt={x:t.clientX,y:t.clientY}; moveGhost(); updateTarget(); } },{passive:false});
+document.addEventListener('touchend',()=>endPointer(true));
+document.addEventListener('touchcancel',()=>endPointer(false));
+function endPointer(commitDrop){ clearTimeout(DR.timer); DR.timer=null; if(DR.active) endDrag(commitDrop); DR.src=null; }
+document.addEventListener('pointerup',()=>endPointer(true));
+document.addEventListener('pointercancel',()=>{ if(DR.active && DR.pid!=='mouse') return; endPointer(false); });
+document.addEventListener('contextmenu',e=>{ if(e.target.closest('[data-drag]')) e.preventDefault(); });
+
+function beginDrag(){
+  const src=DR.src; if(!src||!document.contains(src)) return;
+  const type = src.dataset.drag==='new' ? src.dataset.type : Tree.find(draft.steps,src.dataset.id)?.type; if(!type) return;
+  DR.active=true; DR.payload=src.dataset.drag==='new' ? {kind:'new',type} : {kind:'move',id:src.dataset.id};
+  const g=document.createElement('div'); g.className='ghost'; g.innerHTML=`${tile(type)}<span>${esc(src.dataset.drag==='new'?NAME[type]:titleOf(Tree.find(draft.steps,src.dataset.id)))}</span>`;
+  document.body.appendChild(g); DR.ghost=g; moveGhost();
+  if(DR.payload.kind==='move'){ const ids=Tree.subtree(draft.steps,DR.payload.id); $$('#ws [data-owner]').forEach(el=>{ if(ids.has(el.dataset.owner)) el.classList.add('dim'); }); }
+  try { if(S.haptics && navigator.vibrate) navigator.vibrate(15); } catch(err){}
+  const loop=()=>{ if(!DR.active) return; autoScroll(); updateTarget(); DR.raf=requestAnimationFrame(loop); }; DR.raf=requestAnimationFrame(loop);
+}
+function moveGhost(){ if(DR.ghost){ DR.ghost.style.left=DR.pt.x+'px'; DR.ghost.style.top=DR.pt.y+'px'; } }
+function autoScroll(){
+  const top=(parseFloat(getComputedStyle(document.documentElement).paddingTop)||0)+90, libTop=$('#lib').getBoundingClientRect().top;
+  if(DR.pt.y<top) window.scrollBy(0,-Math.min(20,(top-DR.pt.y)/4+4));
+  else if(DR.pt.y>libTop-70 && DR.pt.y<libTop+10) window.scrollBy(0,Math.min(20,(DR.pt.y-(libTop-70))/4+4));
+}
+function updateTarget(){
+  const ws=$('#ws'); if(!ws||!DR.active) return;
+  $('.dropline')?.remove();
+  const lib=$('#lib').getBoundingClientRect(), wr=ws.getBoundingClientRect();
+  if(DR.pt.y>lib.top || DR.pt.x<wr.left-30 || DR.pt.x>wr.right+30){ DR.target=null; return; }
+  const ex = DR.payload.kind==='move' ? Tree.subtree(draft.steps,DR.payload.id) : new Set();
+  let cand=null;
+  for(const el of $$('.row,.gend',ws)){
+    if(ex.has(el.dataset.owner)) continue;
+    const r=el.getBoundingClientRect(); if(DR.pt.y<r.top+r.height/2){ cand=el; break; }
+  }
+  const slot=cand?{parent:cand.dataset.parent||null,index:+cand.dataset.index}:{parent:null,index:draft.steps.length};
+  const dragged=DR.payload.kind==='move'?Tree.find(draft.steps,DR.payload.id):mk(DR.payload.type);
+  const valid=Tree.canPlace(draft.steps,dragged,slot);
+  const line=document.createElement('div'); line.className='dropline'+(valid?'':' bad');
+  line.style.marginLeft=((cand?+cand.dataset.depth:0)*18)+'px';
+  if(cand) cand.parentNode.insertBefore(line,cand); else ws.insertBefore(line,$('#endpill'));
+  DR.target={slot,valid};
+}
+function endDrag(commitDrop){
+  cancelAnimationFrame(DR.raf); DR.active=false; DR.ghost?.remove(); DR.ghost=null; $('.dropline')?.remove();
+  $$('#ws .dim').forEach(el=>el.classList.remove('dim'));
+  DR.suppress=Date.now()+400;
+  const p=DR.payload, t=DR.target; DR.payload=null; DR.target=null;
+  if(!commitDrop||!t||!p) return;
+  if(!t.valid){ toast('Repeat groups can be nested up to 3 levels.'); return; }
+  if(p.kind==='new') addStep(p.type,t.slot); else { const m=Tree.move(draft.steps,p.id,t.slot); if(m){ H.fresh=p.id; commit(m); } }
+  try { if(S.haptics && navigator.vibrate) navigator.vibrate(10); } catch(err){}
+}
+const clickOk = () => Date.now()>DR.suppress;
+
+// ---------- step editor sheet ----------
+function openEditor(id){
+  const s=Tree.find(draft.steps,id); if(!s) return;
+  H.editing=id; H.snap=JSON.stringify(draft.steps); H.hist.push(draft.steps); paintUndo();
+  paintEditor();
+}
+function closeEditor(){
+  const same = JSON.stringify(draft.steps)===H.snap;
+  if(same){ H.hist.pop(); } else H.dirty=true;
+  H.editing=null; paintUndo(); dismissSheetQuiet(); paintWorkspace();
+}
+function dismissSheetQuiet(){ sheetClose=null; layer.innerHTML=''; }
+const upd = (id,patch) => { draft.steps=Tree.update(draft.steps,id,s=>sanitize({...s,...patch})); H.dirty=true; paintWorkspace(); };
+function bellChips(sel,field){
+  return `<div class="chips">${Object.entries(BELLS).map(([k,v])=>`<button class="pillbtn" aria-pressed="${k===sel}" data-pickbell="${k}" data-field="${field}">${ico('BELL').replace('class="i"','class="i" style="width:16px;height:16px"')} ${v}</button>`).join('')}</div>`;
+}
+const sw = (label,field,on,sub='') => `<button class="srow" data-tog="${field}" role="switch" aria-checked="${on}"><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><span class="sw" aria-hidden="true" ${on?'aria-checked="true"':''}></span></button>`;
+const swHTML = (label,field,on,sub='') => `<div class="srow" data-tog="${field}" role="switch" tabindex="0" aria-checked="${on}" style="cursor:pointer"><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><span class="sw" aria-checked="${on}"></span></div>`;
+const stepper = (label,field,val,min,max,suffix='',mult=1) => `<div class="step"><span class="grow">${label}</span><button data-stepper="${field}" data-d="-1" data-min="${min}" data-max="${max}" data-mult="${mult}" ${val<=min?'disabled':''} aria-label="Decrease">−</button><span class="v">${val*mult===val?val:val}${suffix}</span><button data-stepper="${field}" data-d="1" data-min="${min}" data-max="${max}" data-mult="${mult}" ${val>=max?'disabled':''} aria-label="Increase">+</button></div>`;
+const volRow = v => `<div class="srow"><span style="width:70px">Volume</span><input type="range" min="0" max="1" step="0.05" value="${v}" data-range="volume" aria-label="Volume"><span style="width:44px;text-align:right" id="volv">${Math.round(v*100)}%</span></div>`;
+function durHTML(total,field='durationSec'){
+  const h=Math.floor(total/3600), m=Math.floor(total%3600/60), s=total%60;
+  return `<div class="dur" data-dur="${field}"><label>hours<input type="number" inputmode="numeric" min="0" max="23" value="${h}" data-part="h"></label>
+    <label>minutes<input type="number" inputmode="numeric" min="0" max="59" value="${m}" data-part="m"></label>
+    <label>seconds<input type="number" inputmode="numeric" min="0" max="59" value="${s}" data-part="s"></label></div>
+    <div class="chips" style="margin-top:10px">${[10,60,300,600,1200,1800].map(p=>`<button class="pillbtn" aria-pressed="${p===total}" data-preset="${p}" data-field="${field}">${Dur.human(p).replace(' min','m').replace(' s','s').replace(' h','h')}</button>`).join('')}</div>`;
+}
+function endOptions(s){
+  return `<div class="lbl">When it ends</div>${swHTML('Ring a bell','endBell',s.endBell)}
+    ${s.endBell?`${bellChips(s.bellSound,'bellSound')}${volRow(s.volume)}`:''}${swHTML('Vibrate','endVibrate',s.endVibrate)}`;
+}
+function paintEditor(){
+  const s=Tree.find(draft.steps,H.editing); if(!s) return;
+  let body='';
+  switch(s.type){
+    case 'COUNTDOWN': body=`<div class="lbl">Duration</div>${durHTML(s.durationSec)}${endOptions(s)}`; break;
+    case 'WAIT': body=`<div class="lbl">Duration</div>${durHTML(s.durationSec)}`; break;
+    case 'COUNT_UP': body=`<div class="lbl">Target</div>${swHTML('Stop at a target time','targetOn',s.durationSec>0)}${s.durationSec>0?durHTML(s.durationSec):'<p class="note">Counts up until you tap Done in the player.</p>'}${endOptions(s)}`; break;
+    case 'BELL': body=`<div class="lbl">Sound</div>${bellChips(s.bellSound,'bellSound')}<div style="height:8px"></div>${stepper('Strikes','repetitions',s.repetitions,1,LIM.maxBellRep)}
+      ${s.repetitions>1?stepper('Seconds between strikes','intervalSec',s.intervalSec,1,120,'s'):''}${volRow(s.volume)}`; break;
+    case 'PLAY_AUDIO': body=`<div class="lbl">Audio file</div><div class="srow"><span class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.audioName||'No file chosen')}</span>
+      <label class="btn ghost" style="height:40px;cursor:pointer">${s.audioId?'Change…':'Choose…'}<input type="file" accept="audio/*" id="afile" style="display:none"></label></div>
+      <p class="note">The file stays on this device. It is stored in your browser, not uploaded.</p>
+      <div style="height:8px"></div>${volRow(s.volume)}${stepper('Play','audioRepeat',s.audioRepeat,1,LIM.maxAudioRep,'×')}
+      ${swHTML('Wait for audio before continuing','waitForAudio',s.waitForAudio)}${swHTML('Limit playback length','limitOn',s.durationSec>0)}${s.durationSec>0?durHTML(s.durationSec):''}`; break;
+    case 'SPEAK': body=`<div class="lbl">Text to read aloud</div><textarea class="field" id="etext" rows="4" maxlength="600" style="height:auto;padding:12px 14px;resize:vertical" placeholder="e.g. Halfway there. Keep your eyes closed and breathe slowly." aria-label="Text to read aloud">${esc(s.text)}</textarea>
+      <button class="btn ghost" data-act="speakpreview" style="margin-top:10px;height:44px">${SOLID.play.replace('<svg','<svg width="18" height="18" fill="currentColor"')} Hear it</button>
+      <p class="note">Uses your device’s own voice, offline where the voice is installed. About ${Dur.speak(s)||0} s at this speed.</p>
+      <div class="lbl">Speed</div><div class="chips">${[[.8,'Slow'],[1,'Normal'],[1.25,'Brisk']].map(([v,n])=>`<button class="pillbtn" aria-pressed="${s.rate===v}" data-preset="${v}" data-field="rate">${n}</button>`).join('')}</div>
+      <div style="height:6px"></div>${volRow(s.volume)}${swHTML('Wait until it finishes','speakWait',s.speakWait,'Off: keep going while it speaks')}`; break;
+    case 'PLAYLIST': body=`<div class="lbl">Tracks${s.tracks.length?` · ${s.tracks.length} · ${Dur.human(Dur.playlist(s))}`:''}</div>
+      ${s.tracks.length?s.tracks.map((t,i)=>`<div class="srow trk"><span class="n">${i+1}</span><span class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)}<small>${t.dur?Dur.clock(t.dur):'length unknown'}</small></span>
+        <button class="iconbtn" data-act="trkup" data-i="${i}" aria-label="Move up" ${i?'':'disabled'}>${ico('up')}</button><button class="iconbtn" data-act="trkdn" data-i="${i}" aria-label="Move down" ${i<s.tracks.length-1?'':'disabled'}>${ico('down')}</button>
+        <button class="iconbtn" data-act="trkdel" data-i="${i}" aria-label="Remove track" style="color:var(--rose)">${ico('trash')}</button></div>`).join(''):'<p class="note">No tracks yet. Add audio files from this device and they play one after another.</p>'}
+      <label class="btn ghost" style="height:44px;cursor:pointer;margin-top:10px">${ico('plus')} Add audio files…<input type="file" accept="audio/*" multiple id="pfiles" style="display:none"></label>
+      <p class="note">Files stay on this device, stored in your browser. Select several at once.</p>
+      <div class="lbl">Playback</div>${swHTML('Shuffle','shuffle',s.shuffle,'Mixed once when the sequence starts')}${stepper('Play whole playlist','loops',s.loops,1,LIM.maxRepeat,'×')}${stepper('Gap between tracks','gapSec',s.gapSec,0,60,'s')}${volRow(s.volume)}`; break;
+    case 'REPEAT': body=`<div class="lbl">Rounds</div>${stepper('Repeat the group','repeatCount',s.repeatCount,1,LIM.maxRepeat,'×')}
+      <p class="note">Drag controls into the group, or tap “Add to group” under it. Groups nest up to ${LIM.maxDepth} levels.</p>`; break;
+    case 'VIBRATION': body=`<div class="lbl">Length</div>${stepper('Vibrate for','vibrationMs',s.vibrationMs/100,1,50,'00 ms',1)}<p class="note">Vibration works on phones that allow it from the browser.</p>`; break;
+    case 'STOP_AUDIO': body='<p>Stops any audio started by a Play audio control. The sequence carries on.</p>'; break;
+    case 'STOP': body='<p>Ends the sequence here. Steps after this are not played.</p>'; break;
+  }
+  const keepScroll=$('.sheet')?.scrollTop||0;
+  openSheet(`<div class="hd">${tile(s.type)}<div class="grow"><h2>${NAME[s.type]}</h2><p>${DESCR[s.type]}</p></div><button class="tbtn" data-act="edone">Done</button></div>
+    <input class="field" id="elabel" maxlength="60" placeholder="Name (optional), e.g. ${esc(DEF_TITLE[s.type])}" aria-label="Step name" value="${esc(s.label)}">
+    ${body}
+    <div class="sfoot"><button data-act="edup">Duplicate</button><button data-act="edel" style="color:var(--rose)">Delete</button></div>`, closeEditor);
+  const sh=$('.sheet'); if(sh) sh.scrollTop=keepScroll;
+}
+
+// ---------- settings & privacy ----------
+function renderSettings(){
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" data-act="home" aria-label="Back">${ico('back')}</button><h2 class="title grow">Settings</h2></header>
+  <div class="grp">Appearance</div><div class="panel">Theme<div class="seg">${['system','light','dark'].map(m=>`<button data-theme="${m}" aria-pressed="${S.theme===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div></div>
+  <div class="grp">Sound</div><div class="panel">Default bell for new controls<div style="height:8px"></div>${bellChips(S.defaultBell,'defaultBell')}
+    <div style="height:10px"></div><div class="srow"><span style="width:70px">Volume</span><input type="range" min="0" max="1" step="0.05" value="${S.defaultVolume}" data-sv="defaultVolume" aria-label="Default volume"><span style="width:44px;text-align:right" id="svv">${Math.round(S.defaultVolume*100)}%</span></div>
+    <p class="note">Bells and audio also follow your device volume.</p></div>
+  <div class="grp">Behaviour</div><div class="panel">
+    ${swHTML('Haptic feedback','haptics',S.haptics,'Vibrates when dragging in the builder, where the browser allows it')}
+    ${swHTML('Keep screen on while a sequence plays','keepScreenOn',S.keepScreenOn,'Recommended: browsers pause timers in background tabs')}
+    ${swHTML('Ask before stopping a sequence','confirmStop',S.confirmStop)}</div>
+  <div class="grp">Your data</div><div class="panel">
+    <button class="srow" data-act="export"><span class="grow">Export sequences<small>Copy all sequences as JSON</small></span>${ico('dup')}</button>
+    <div id="exportbox"></div>
+    <button class="srow" data-act="importbox"><span class="grow">Import sequences<small>Paste JSON or choose a file</small></span>${ico('plus')}</button>
+    <div id="importbox"></div>
+    <p class="note">Sequences are saved in this browser only. Export a copy to move them to another device. Audio files are referenced by name, not copied.</p></div>
+  <div class="grp">About</div><div class="panel"><h3 style="font-size:22px">KRAMA · क्रम</h3><p class="note" style="margin-top:2px">Order, sequence, progression.<br>Create your rhythm. Organise your moments.</p>
+    <p class="note">Web prototype 0.1</p>
+    <button class="srow" data-act="privacy"><span class="grow">Privacy<small>Everything stays on this device</small></span></button></div>
+  <div style="height:40px"></div>`;
+}
+function renderPrivacy(){
+  app.innerHTML=`<header class="bar"><button class="iconbtn" data-act="settings" aria-label="Back">${ico('back')}</button><h2 class="title grow">Privacy</h2></header>
+  <h2 style="font-size:26px;margin:8px 0 12px">Your sequences never leave this device.</h2>
+  <ul class="priv" style="padding-left:20px"><li>No account, login or registration.</li><li>No analytics, tracking, advertising or telemetry.</li>
+  <li>Sequences and chosen audio files are stored in this browser on this device, and nowhere else.</li>
+  <li>Audio files are picked one at a time with your file picker. KRAMA never browses your storage.</li>
+  <li>Export copies your sequences as text, only when you ask.</li></ul>`;
+}
+
+// ---------- event delegation ----------
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-alarm],[data-aday]'); if(!a||view!=='builder') return; const al=draft.alarm;
+  if(a.dataset.alarm) al.on=!al.on; else { const i=+a.dataset.aday; al.days=al.days.includes(i)?al.days.filter(x=>x!==i):[...al.days,i].sort(); }
+  H.dirty=true; paintAlarm();
+});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-act],[data-pickbell],[data-tog],[data-stepper],[data-preset],[data-theme],[data-emoji],[data-menu]'); if(!t) return;
+  const d=t.dataset, id=d.id;
+  if(d.act==='scrim'){ if(e.target.classList.contains('scrim')){ dismissSheet(); } return; }
+  if(d.act && !clickOk() && (d.act==='editstep')) return;
+  // settings controls
+  if(d.theme){ S.theme=d.theme; saveSettings(); applyTheme(); renderSettings(); return; }
+  if(view==='settings' && d.pickbell){ S.defaultBell=d.pickbell; saveSettings(); Aud.bell(S.defaultBell,S.defaultVolume); renderSettings(); return; }
+  if(view==='settings' && d.tog){ S[d.tog]=!S[d.tog]; saveSettings(); renderSettings(); return; }
+  // editor controls
+  if(H.editing && layer.innerHTML){
+    const eid=H.editing, s=Tree.find(draft.steps,eid);
+    if(d.pickbell){ upd(eid,{bellSound:d.pickbell}); Aud.bell(d.pickbell,s.volume); paintEditor(); return; }
+    if(d.tog){
+      const f=d.tog;
+      if(f==='targetOn') upd(eid,{durationSec:s.durationSec>0?0:600});
+      else if(f==='limitOn') upd(eid,{durationSec:s.durationSec>0?0:300});
+      else upd(eid,{[f]:!s[f]});
+      paintEditor(); return;
+    }
+    if(d.stepper){
+      const f=d.stepper, cur=f==='vibrationMs'?s.vibrationMs/100:s[f], nv=clamp(cur+ +d.d,+d.min,+d.max);
+      upd(eid,{[f]:f==='vibrationMs'?nv*100:nv}); paintEditor(); return;
+    }
+    if(d.preset){ upd(eid,{[d.field]:+d.preset}); paintEditor(); return; }
+  }
+  if(d.emoji){ draft.icon=d.emoji; H.dirty=true; dismissSheetQuiet(); $('#iconbtn').textContent=d.emoji; return; }
+  switch(d.act){
+    case 'settings': go('settings'); break;
+    case 'home': go('home'); break;
+    case 'privacy': go('privacy'); break;
+    case 'new': openBuilder(null); break;
+    case 'edit': openBuilder(id); break;
+    case 'play': launch(id); break;
+    case 'player': go('player'); break;
+    case 'minimise': go('home'); break;
+    case 'stoprun': stopWithConfirm(); break;
+    case 'stop': stopWithConfirm(); break;
+    case 'toggle': Co.toggle(); break;
+    case 'skip': Co.skip(); break;
+    case 'done': Co.dismiss(); go('home'); break;
+    case 'seqmenu': {
+      const q=seqs.find(s=>s.id===id);
+      openSheet(`<div class="hd"><div class="grow"><h2>${esc(q.name)}</h2></div></div>
+        <button class="menuitem" data-act="seqdup" data-id="${id}">${ico('dup')} Duplicate</button>
+        <button class="menuitem danger" data-act="seqdel" data-id="${id}">${ico('trash')} Delete</button>`); break; }
+    case 'seqdup': { const q=seqs.find(s=>s.id===id), c=JSON.parse(JSON.stringify(q)); c.id=uid(); c.name=(q.name+' (copy)').slice(0,80); c.steps=c.steps.map(Tree.clone); c.lastUsedAt=null; c.createdAt=c.updatedAt=Date.now();
+      seqs.unshift(c); saveSeqs(); dismissSheetQuiet(); paintList(); toast(`Duplicated “${q.name}”`); break; }
+    case 'seqdel': { const q=seqs.find(s=>s.id===id); dismissSheetQuiet();
+      if(await ask({title:`Delete “${q.name}”?`, text:'This sequence will be removed from this device. This cannot be undone.', ok:'Delete', danger:true})){
+        if(X.exec?.state.seqId===id) Co.stop();
+        seqs=seqs.filter(s=>s.id!==id); saveSeqs(); renderHome(); } break; }
+    // builder
+    case 'bleave': leaveBuilder(); break;
+    case 'undo': { const p=H.hist.pop(); if(p){ draft.steps=p; H.dirty=true; paintWorkspace(); paintUndo(); } break; }
+    case 'bsave': { await saveDraft(); draft=null; go('home'); toast('Saved'); break; }
+    case 'try': { const q=await saveDraft(); launch(q.id); break; }
+    case 'icon': openSheet(`<div class="hd"><div class="grow"><h2>Choose an icon</h2></div></div><div class="emojis">${['🧘','🌅','🌙','🕉️','🪷','🙏','🌿','🍃','🌸','🌊','🔥','☀️','⏳','⏱️','🔔','🎵','📖','✍️','💪','🏃','🚴','🫁','💤','☕','🍅','🎯','🧠','❤️','⭐','🌈','🏔️','🕯️'].map(m=>`<button data-emoji="${m}" aria-pressed="${m===draft.icon}">${m}</button>`).join('')}</div>`); break;
+    case 'editstep': if(!e.target.closest('[data-nodrag]') && clickOk()) openEditor(id); break;
+    case 'rowmenu': {
+      const s=Tree.find(draft.steps,id), p=Tree.parentOf(draft.steps,id), i=Tree.indexIn(draft.steps,id), n=(p?Tree.find(draft.steps,p).children:draft.steps).length;
+      openSheet(`<div class="hd">${tile(s.type)}<div class="grow"><h2>${esc(titleOf(s))}</h2><p>${esc(summaryOf(s))}</p></div></div>
+        <button class="menuitem" data-act="rmedit" data-id="${id}">${ico('edit')} Edit</button>
+        ${i>0?`<button class="menuitem" data-act="rmup" data-id="${id}">${ico('up')} Move up</button>`:''}
+        ${i<n-1?`<button class="menuitem" data-act="rmdown" data-id="${id}">${ico('down')} Move down</button>`:''}
+        <button class="menuitem" data-act="rmdup" data-id="${id}">${ico('dup')} Duplicate</button>
+        <button class="menuitem danger" data-act="rmdel" data-id="${id}">${ico('trash')} Delete</button>`); break; }
+    case 'rmedit': dismissSheetQuiet(); openEditor(id); break;
+    case 'rmup': dismissSheetQuiet(); commit(Tree.nudge(draft.steps,id,-1)); break;
+    case 'rmdown': dismissSheetQuiet(); commit(Tree.nudge(draft.steps,id,1)); break;
+    case 'rmdup': { dismissSheetQuiet(); const [o,nid]=Tree.duplicate(draft.steps,id); H.fresh=nid; commit(o); break; }
+    case 'rmdel': dismissSheetQuiet(); commit(Tree.remove(draft.steps,id)); break;
+    case 'addgroup': {
+      const g=Tree.find(draft.steps,id), full=Tree.containerDepth(draft.steps,id)>=LIM.maxDepth;
+      openSheet(`<div class="hd"><div class="grow"><h2>Add to ${esc(titleOf(g))}</h2></div></div>${LIBRARY.filter(l=>!(full&&l==='REPEAT')).map(l=>`<button class="menuitem" data-act="addto" data-id="${id}" data-type="${l}">${tile(l)} ${NAME[l]}</button>`).join('')}`); break; }
+    case 'addto': { const g=Tree.find(draft.steps,id); dismissSheetQuiet(); addStep(d.type,{parent:id,index:g.children.length}); break; }
+    case 'speakpreview': { const s=Tree.find(draft.steps,H.editing); if(s) Aud.preview(s.text,s.rate,s.volume); break; }
+    case 'trkup': case 'trkdn': case 'trkdel': {
+      const s=Tree.find(draft.steps,H.editing), i=+d.i; if(!s) break; const a=s.tracks.slice();
+      if(d.act==='trkdel') a.splice(i,1); else { const j=i+(d.act==='trkup'?-1:1); if(j<0||j>=a.length) break; [a[i],a[j]]=[a[j],a[i]]; }
+      upd(H.editing,{tracks:a}); paintEditor(); break; }
+    case 'edone': closeEditor(); break;
+    case 'edup': { const eid=H.editing; closeEditor(); const [o,nid]=Tree.duplicate(draft.steps,eid); H.fresh=nid; commit(o); break; }
+    case 'edel': { const eid=H.editing; H.hist.pop(); H.editing=null; dismissSheetQuiet(); commit(Tree.remove(draft.steps,eid)); break; }
+    // settings data
+    case 'export': {
+      const json=JSON.stringify({format:'krama',version:1,exportedAt:Date.now(),sequences:seqs},null,1);
+      $('#exportbox').innerHTML=`<textarea class="code" id="exptxt" readonly aria-label="Exported JSON"></textarea><button class="btn ghost" data-act="copyexp" style="margin-top:8px;height:40px">Copy to clipboard</button>`;
+      $('#exptxt').value=json; $('#exptxt').select(); break; }
+    case 'copyexp': { const ta=$('#exptxt'); try { await navigator.clipboard.writeText(ta.value); toast('Copied'); } catch(err){ ta.select(); toast('Select the text and copy it'); } break; }
+    case 'importbox':
+      $('#importbox').innerHTML=`<textarea class="code" id="imptxt" placeholder="Paste exported JSON here" aria-label="JSON to import"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" data-act="doimport" style="height:40px">Import</button>
+        <label class="btn ghost" style="height:40px;cursor:pointer">Choose file…<input type="file" accept="application/json,.json,text/plain" id="impfile" style="display:none"></label></div>`; break;
+    case 'doimport': importText($('#imptxt').value); break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ') && e.target.matches('[data-tog][role=switch]')){ e.preventDefault(); e.target.click(); }
+  if(e.key==='Enter' && e.target.matches('[data-act=editstep],.libitem')){ e.preventDefault(); e.target.matches('.libitem') ? addStep(e.target.dataset.type) : openEditor(e.target.dataset.id); }
+  if(e.key==='Escape' && layer.innerHTML){ H.editing ? closeEditor() : dismissSheet(); }
+});
+// library tap = add
+document.addEventListener('click',e=>{
+  const it=e.target.closest('.libitem'); if(it && view==='builder' && clickOk()) addStep(it.dataset.type);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='q'){ query=t.value; paintList(); }
+  else if(t.id==='dname'){ draft.name=t.value; H.dirty=true; }
+  else if(t.id==='etext' && H.editing){ upd(H.editing,{text:t.value}); }
+  else if(t.id==='atime'){ draft.alarm.time=t.value||'06:30'; H.dirty=true; }
+  else if(t.id==='ddesc'){ draft.description=t.value; H.dirty=true; }
+  else if(t.id==='elabel' && H.editing){ upd(H.editing,{label:t.value}); }
+  else if(t.matches('[data-range=volume]') && H.editing){ upd(H.editing,{volume:+t.value}); $('#volv').textContent=Math.round(t.value*100)+'%'; }
+  else if(t.matches('[data-sv]')){ S.defaultVolume=+t.value; saveSettings(); $('#svv').textContent=Math.round(t.value*100)+'%'; }
+  else if(t.dataset.part && H.editing){
+    const box=t.closest('[data-dur]'), g=p=>clamp(parseInt($(`[data-part=${p}]`,box).value)||0,0,p==='h'?23:59);
+    upd(H.editing,{[box.dataset.dur]:g('h')*3600+g('m')*60+g('s')});
+  }
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='afile' && H.editing && t.files[0]){
+    const f=t.files[0], s=Tree.find(draft.steps,H.editing); if(s.audioId) Files.del(s.audioId);
+    const eid=H.editing, fid=uid(); await Files.put(fid,f); const dur=await audioLength(f);
+    upd(eid,{audioId:fid,audioName:f.name,audioDurSec:dur}); if(H.editing===eid) paintEditor();
+    if(!dur) toast('Could not read this file’s length, so the total time is approximate.');
+  }
+  if(t.id==='pfiles' && H.editing && t.files.length){
+    const eid=H.editing, list=[...t.files]; toast('Adding files…'); const add=[];
+    for(const f of list){ const fid=uid(); await Files.put(fid,f); add.push({id:uid(),name:f.name.replace(/\.[^.]+$/,''),audioId:fid,dur:await audioLength(f)}); }
+    const s=Tree.find(draft.steps,eid); if(!s) return;
+    upd(eid,{tracks:[...s.tracks,...add].slice(0,100)}); if(H.editing===eid) paintEditor();
+  }
+  if(t.id==='impfile' && t.files[0]){ const r=new FileReader(); r.onload=()=>importText(String(r.result)); r.readAsText(t.files[0]); }
+  if(t.matches('[data-part]') && H.editing) paintEditor();
+});
+function importText(text){
+  try {
+    const d=JSON.parse(text);
+    if(!d || d.format!=='krama' || !Array.isArray(d.sequences) || !d.sequences.length) throw new Error('Not a KRAMA export');
+    if((d.version||0)>1) throw new Error('Made by a newer version of KRAMA');
+    const ids=new Set(seqs.map(s=>s.id)), names=new Set(seqs.map(s=>s.name)); let n=0;
+    for(const raw of d.sequences){
+      const steps=(function cv(l,dep){ if(dep>LIM.maxDepth) throw new Error('Repeat groups nested too deeply'); return (l||[]).map(s=>{
+        if(!DEF_TITLE[s.type]) throw new Error('Unknown step type '+s.type);
+        return sanitize({...mk(s.type),...s,id:uid(),audioId:'',tracks:Array.isArray(s.tracks)?s.tracks.map(t=>({...t,audioId:''})):[],children:s.type==='REPEAT'?cv(s.children,dep+1):[]}); }); })(raw.steps,0);
+      let name=String(raw.name||'Untitled sequence').slice(0,80); if(names.has(name)) name=(name+' (imported)').slice(0,80);
+      names.add(name); const q={id:uid(),name,icon:String(raw.icon||'🧘').slice(0,8),description:String(raw.description||'').slice(0,300),steps,createdAt:Date.now(),updatedAt:Date.now(),lastUsedAt:null};
+      seqs.unshift(q); n++;
+    }
+    saveSeqs(); toast(`Imported ${n} sequence${n===1?'':'s'}. Existing ones were not changed.`);
+  } catch(err){ toast('Import failed: '+(err.message||'unreadable file')); }
+}
+
+// ---------- boot ----------
+applyTheme();
+Co.restore();
+if(X.exec) view='player';
+render();
+async function backfillDur(){   // sequences made before lengths were stored
+  let ch=false;
+  for(const q of seqs) for(const s of Tree.all(q.steps)){
+    if(s.type==='PLAY_AUDIO' && s.audioId && !s.audioDurSec){ const b=await Files.get(s.audioId); if(b){ const d=await audioLength(b); if(d){ s.audioDurSec=d; ch=true; } } }
+    if(s.type==='PLAYLIST') for(const t of s.tracks) if(t.audioId && !t.dur){ const b=await Files.get(t.audioId); if(b){ const d=await audioLength(b); if(d){ t.dur=d; ch=true; } } }
+  }
+  if(ch){ saveSeqs(); if(view==='home') paintList(); }
+}
+backfillDur();
+// leaving mid-run is safe: state is persisted on every change
+window.addEventListener('pagehide',()=>{ if(X.exec) persist(); });
+</script>
